@@ -17,6 +17,8 @@ export async function startMonitoring(dsn: string | null | undefined) {
     beforeBreadcrumb: () => null,
     beforeSend(event) {
       delete event.user;
+      // An error message can quote whatever was on screen. Keep type and stack only.
+      for (const e of event.exception?.values ?? []) e.value = "[removed]";
       if (event.request?.url) event.request.url = event.request.url.replace(/\/r\/[^/?#]+/, "/r/[wall]");
       if (event.request) delete event.request.headers;
       return event;
