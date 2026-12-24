@@ -95,6 +95,6 @@ export function explain(s: Stats, mode: TurnMode): string[] {
   }
   if (s.words) lines.push(`${Math.round(s.density * 10)} in 10 syllables are part of a rhyme.`);
   if (s.onBeat !== null && s.words) lines.push(`${s.onBeat} of ${s.words} words landed on the beat.`);
-  if (mode === "auto") lines.push("Typed bars, placed on the beat by the wall, so timing is not judged.");
+  if (mode === "auto") lines.push("Typed bars, set on the beat for you. Timing not judged.");
   return lines;
 }

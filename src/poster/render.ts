@@ -165,7 +165,7 @@ export class Poster {
     ctx.fillRect(M, 72, W - M * 2, 8);
     const headline = mask(model.by).toUpperCase();
     ctx.font = `900 100px ${DISPLAY}`;
-    const head = Math.min(196, ((W - M * 2) / ctx.measureText(headline).width) * 100);
+    const head = Math.min(178, ((W - M * 2) / ctx.measureText(headline).width) * 100);
     ctx.font = `900 ${head}px ${DISPLAY}`;
     ctx.fillStyle = HOT;
     ctx.fillText(headline, M + 6, 232 + 4);
@@ -315,12 +315,12 @@ export class Poster {
     // Press marks: the drums used on this sheet.
     INKS.forEach((ink, i) => {
       ctx.fillStyle = ink;
-      ctx.fillRect(W - M - (INKS.length - i) * 34, H - 52, 30, 18);
+      ctx.fillRect(W - M - (INKS.length - i) * 34, H - 40, 30, 18);
     });
     if (model.sample) {
       ctx.fillStyle = BLACK;
       ctx.font = `700 23px ${TYPED}`;
-      ctx.fillText("SAMPLE VERSE, written for this app", M, H - 36);
+      ctx.fillText("SAMPLE VERSE, written for this app", M, H - 24);
     }
 
     ctx.globalCompositeOperation = "multiply";
