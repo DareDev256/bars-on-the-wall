@@ -11,6 +11,7 @@ export const RATE = {
   tokenPerDay: { kind: "fixed window", rate: 150, period: 24 * HOUR },
   reaction: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 8 },
   upload: { kind: "token bucket", rate: 10, period: HOUR, capacity: 3 },
+  uploadPerDay: { kind: "fixed window", rate: 200, period: 24 * HOUR },
 } as const;
 
 export const limiter = new RateLimiter(components.rateLimiter, RATE);

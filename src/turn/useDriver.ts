@@ -46,7 +46,16 @@ export function useDriver(code: string) {
   const run = useRef<{ stop: (abandon?: boolean) => Promise<void>; tap: () => void; level: () => number } | null>(null);
   const starting = useRef(false);
 
-  useEffect(() => () => void run.current?.stop(true), []);
+  /** True once the page is left, even if a turn is still being set up. */
+  const gone = useRef(false);
+
+  useEffect(() => {
+    gone.current = false;
+    return () => {
+      gone.current = true;
+      void run.current?.stop(true);
+    };
+  }, []);
 
   const start = useCallback(
     async (beatId: BeatId, plan: Plan) => {
@@ -68,9 +77,18 @@ export function useDriver(code: string) {
             return;
           }
         }
+        if (gone.current) {
+          await mic?.stop();
+          return;
+        }
         const s = secret();
         const script = plan.mode === "mic" ? undefined : plan.bars;
         const res = await startTurn({ code, secret: s, mode: plan.mode, beatId, script });
+        if (gone.current) {
+          await mic?.stop();
+          await finishTurn({ turnId: res.turnId, secret: s }).catch(() => {});
+          return;
+        }
         const transport = playBeat(beat, res.serverNow - res.startsAt);
         const turnId = res.turnId;
         const length = turnMs(beat);

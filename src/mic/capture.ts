@@ -15,14 +15,16 @@ export async function openMic(): Promise<Mic> {
     audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 },
   });
   const ctx = audio();
+  let source: MediaStreamAudioSourceNode;
+  let node: AudioWorkletNode;
   try {
     await ctx.audioWorklet.addModule("/pcm-worklet.js");
+    source = ctx.createMediaStreamSource(stream);
+    node = new AudioWorkletNode(ctx, "pcm", { numberOfOutputs: 0 });
   } catch (e) {
     stream.getTracks().forEach((t) => t.stop());
     throw e;
   }
-  const source = ctx.createMediaStreamSource(stream);
-  const node = new AudioWorkletNode(ctx, "pcm", { numberOfOutputs: 0 });
   const meter = ctx.createAnalyser();
   meter.fftSize = 512;
   source.connect(meter);

@@ -26,15 +26,20 @@ export const staleRooms = internalMutation({
       if (reactions.length < 200) await ctx.db.delete("turns", turn._id);
     }
     if (!turns.length) {
-      for (const r of await ctx.db.query("recordings").withIndex("by_room", (q) => q.eq("roomId", room._id)).take(50)) {
+      const takes = await ctx.db.query("recordings").withIndex("by_room", (q) => q.eq("roomId", room._id)).take(50);
+      for (const r of takes) {
         await ctx.storage.delete(r.storageId);
         await ctx.db.delete("recordings", r._id);
       }
-      for (const p of await ctx.db.query("players").withIndex("by_room", (q) => q.eq("roomId", room._id)).take(20)) {
+      const players = await ctx.db.query("players").withIndex("by_room", (q) => q.eq("roomId", room._id)).take(20);
+      for (const p of players) {
         await ctx.db.delete("players", p._id);
       }
-      await presence.removeRoom(ctx, room._id);
-      await ctx.db.delete("rooms", room._id);
+      // A full batch means there may be more: come back for the rest first.
+      if (takes.length < 50 && players.length < 20) {
+        await presence.removeRoom(ctx, room._id);
+        await ctx.db.delete("rooms", room._id);
+      }
     }
     await ctx.scheduler.runAfter(0, internal.cleanup.staleRooms, {});
   },

@@ -77,5 +77,6 @@ export default defineSchema({
   })
     .index("by_turn", ["turnId"])
     .index("by_expiresAt", ["expiresAt"])
+    .index("by_storageId", ["storageId"])
     .index("by_room", ["roomId"]),
 });

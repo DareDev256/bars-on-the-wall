@@ -2,7 +2,7 @@
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const FILES = ["convex/guards.ts", "convex/turns.ts", "convex/rooms.ts", "convex/reactions.ts", "convex/tokens.ts"];
+const FILES = ["convex/guards.ts", "convex/turns.ts", "convex/rooms.ts", "convex/reactions.ts", "convex/tokens.ts", "convex/recordings.ts"];
 let checked = 0;
 let survived = 0;
 

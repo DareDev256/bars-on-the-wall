@@ -232,4 +232,42 @@ describe("voice takes", () => {
     expect(await t.mutation(internal.recordings.purgeExpired, {})).toBe(1);
     expect(await t.run((ctx) => ctx.storage.getUrl(storageId))).toBeNull();
   });
+
+  const store = (t: Awaited<ReturnType<typeof wall>>["t"], type = "audio/webm") =>
+    t.run((ctx) => ctx.storage.store(new Blob(["x"], { type })));
+
+  it("guard:mic-only - a typed turn cannot save a voice take", async () => {
+    const { t, code } = await wall();
+    const { turnId } = await start(t, code);
+    await expect(t.mutation(api.recordings.uploadUrl, { turnId, secret: HOST })).rejects.toThrow(/Only a mic turn/);
+  });
+
+  it("guard:save-window - a take cannot be attached long after the turn", async () => {
+    const { t, code } = await wall();
+    const { turnId } = await start(t, code, HOST, "mic");
+    const storageId = await store(t);
+    vi.advanceTimersByTime(15 * 60_000);
+    await expect(t.mutation(api.recordings.attach, { turnId, secret: HOST, storageId })).rejects.toThrow(/Too late/);
+  });
+
+  it("guard:one-file-one-take - a saved file cannot be claimed twice", async () => {
+    const { t, code } = await wall();
+    const { turnId } = await start(t, code, HOST, "mic");
+    const storageId = await store(t);
+    await t.mutation(api.recordings.attach, { turnId, secret: HOST, storageId });
+    await expect(t.mutation(api.recordings.attach, { turnId, secret: HOST, storageId })).rejects.toThrow(/already saved/);
+    expect(await t.run((ctx) => ctx.storage.getUrl(storageId))).not.toBeNull();
+  });
+
+  it("unattached uploads are swept after an hour and saved ones stay", async () => {
+    const { t, code } = await wall();
+    const { turnId } = await start(t, code, HOST, "mic");
+    const [kept, orphan] = [await store(t), await store(t, "video/mp4")];
+    await t.mutation(api.recordings.attach, { turnId, secret: HOST, storageId: kept });
+    expect(await t.mutation(internal.recordings.purgeOrphans, {})).toBe(0);
+    vi.setSystemTime(Date.now() + 2 * 3_600_000);
+    expect(await t.mutation(internal.recordings.purgeOrphans, {})).toBe(1);
+    expect(await t.run((ctx) => ctx.storage.getUrl(orphan))).toBeNull();
+    expect(await t.run((ctx) => ctx.storage.getUrl(kept))).not.toBeNull();
+  });
 });
