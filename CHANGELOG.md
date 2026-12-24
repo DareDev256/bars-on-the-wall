@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.1, 2026-12-24
+
+- The microphone is released if you leave while a turn is still starting.
+- A voice file belongs to one mic turn only, and can be saved for ten minutes after it.
+- Unattached uploads are swept every six hours, with a daily cap on uploads.
+- Stale walls are cleared fully before the room itself goes.
+
 ## 0.1.0, 2026-12-24
 
 First version.

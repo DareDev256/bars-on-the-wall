@@ -18,7 +18,7 @@ same wall.
 
 - **Convex** holds the rooms, the turn state machine (lobby, count-in, rapping,
   inked, passed), live words, reactions, presence (`@convex-dev/presence`), rate
-  limits (`@convex-dev/rate-limiter`), voice takes in file storage, two crons and
+  limits (`@convex-dev/rate-limiter`), voice takes in file storage, three crons and
   the static site itself (`@convex-dev/static-hosting`).
 - **AssemblyAI** streaming (`assemblyai-stt-3-7-realtime`) gives words with
   timestamps. The browser opens the socket with a temporary token minted by a
