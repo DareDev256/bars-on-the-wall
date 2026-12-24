@@ -46,7 +46,7 @@ export function autoPlace(beat: Beat, bars: string[][]): TimedWord[] {
       step = Math.min(15, Math.max(step, lastStep + 1));
       lastStep = step;
       used += sizes[k]!;
-      out.push({ i: out.length, text, bar, t: Math.round(bar * barMs(beat) + stepMs(beat, step)) });
+      out.push({ i: out.length, text, bar, t: Math.ceil(bar * barMs(beat) + stepMs(beat, step)) });
     });
   });
   return out;

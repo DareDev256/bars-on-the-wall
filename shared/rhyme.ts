@@ -146,10 +146,9 @@ export function analyse(words: RhymeWord[]): Analysis {
     if (!eligible(i)) continue;
     // The same word said again joins no new family and earns nothing.
     let pick: { j: number; kind: "perfect" | "slant" } | null = null;
-    let repeat = false;
+    const repeat = infos.some((x, k) => k < i && eligible(k) && repeats(x.norm, infos[i]!.norm));
     for (let j = i - 1; j >= 0; j--) {
       if (!eligible(j)) continue;
-      if (repeats(infos[i]!.norm, infos[j]!.norm)) { repeat = true; continue; }
       const kind = relation(infos[i]!, infos[j]!, words[i]!.bar - words[j]!.bar);
       if (!kind) continue;
       if (!pick || (kind === "perfect" && pick.kind === "slant")) pick = { j, kind };
