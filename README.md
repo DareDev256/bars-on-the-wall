@@ -6,6 +6,9 @@ same wall.
 
 **Live:** https://scintillating-ox-628.convex.site
 
+**Today the live wall takes typed or tapped bars.** The mic is built and waits on
+an AssemblyAI key; see [Honest limits](#honest-limits).
+
 ![A finished turn on the wall](docs/screenshots/2026-12-24_finished-wall.png)
 
 ## Try it in one minute, no mic
@@ -25,8 +28,9 @@ same wall.
   Convex action: one per turn, 60 seconds to use, 60 second session cap (the
   lowest the API accepts), and it can open streaming only. Rhyme words from the
   previous verse are sent as keyterms.
-- **Sentry** captures mic, socket and token failures. Error text is stripped and
-  wall links are redacted before anything leaves the page. It is off until a DSN
+- **Sentry** captures mic, socket and token failures. Exception text is
+  removed and wall links in the page address are redacted before an event is sent;
+  the app's own reports carry a fixed message and an error code. It is off until a DSN
   is set.
 - **Rhyme engine** (`shared/rhyme.ts`), plain TypeScript used by the page and the
   server. No language model and no score: it counts rhymes and says what it
@@ -55,7 +59,7 @@ Save the AssemblyAI key in a file outside the repo, then run one command. No
 rebuild or redeploy is needed; open pages show the mic button straight away.
 
 ```bash
-npx convex env set --prod ASSEMBLYAI_API_KEY --from-file ~/.secrets/assemblyai
+npx convex env set --prod ASSEMBLYAI_API_KEY --from-file ./assemblyai.key.txt
 ```
 
 Leave out `--prod` for your dev deployment. Sentry is the same:
