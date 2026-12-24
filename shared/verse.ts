@@ -76,7 +76,7 @@ export function statsFor(beat: Beat, words: TimedWord[], mode: TurnMode, a: Anal
     multis: a.multis.length,
     longest: a.multis.reduce((n, m) => Math.max(n, m.syllables), 0),
     density: a.totalSyllables ? a.rhymedSyllables / a.totalSyllables : 0,
-    onBeat: mode === "auto" ? null : words.filter((w) => offBeatMs(beat, w.t) <= 90).length,
+    onBeat: mode === "auto" || mode === "sample" ? null : words.filter((w) => offBeatMs(beat, w.t) <= 90).length,
   };
 }
 
