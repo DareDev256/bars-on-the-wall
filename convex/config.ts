@@ -4,7 +4,7 @@ import { query } from "./_generated/server";
 export const get = query({
   args: {},
   handler: async () => ({
-    micReady: Boolean(process.env.ASSEMBLYAI_API_KEY),
-    sentryDsn: process.env.SENTRY_DSN ?? null,
+    micReady: Boolean(process.env.ASSEMBLYAI_API_KEY?.trim()),
+    sentryDsn: process.env.SENTRY_DSN?.trim() || null,
   }),
 });

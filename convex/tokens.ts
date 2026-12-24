@@ -44,7 +44,7 @@ type Minted =
 export const mint = action({
   args: { turnId: v.id("turns"), secret: v.string() },
   handler: async (ctx, args): Promise<Minted> => {
-    const key = process.env.ASSEMBLYAI_API_KEY;
+    const key = process.env.ASSEMBLYAI_API_KEY?.trim();
     if (!key) return { ok: false, reason: "no-key" };
     const { keyterms }: { keyterms: string[] } = await ctx.runMutation(internal.tokens.authorise, args);
     try {

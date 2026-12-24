@@ -5,13 +5,27 @@ import { internalMutation, mutation, type MutationCtx } from "./_generated/serve
 import { beatId, turnMode } from "./schema";
 import { assertLive, fail, findPlayer, limit, ownTurn, roomByCode } from "./guards";
 import { onlinePlayers } from "./rooms";
-import { BEATS, barOf, countInMs, turnMs } from "../shared/beats";
+import { BARS, BEATS, barOf, countInMs, turnMs } from "../shared/beats";
 import { LIMITS } from "../shared/limits";
 import { mask } from "../shared/mask";
 import { statsFor } from "../shared/verse";
 
+const tidy = (text: string) => mask(text.replace(/\s+/g, "").slice(0, LIMITS.maxWordLength));
+
+function cleanScript(script: string[][]) {
+  const lines = script.slice(0, BARS).map((line) => line.slice(0, LIMITS.maxWords).map(tidy).filter(Boolean));
+  if (lines.reduce((n, l) => n + l.length, 0) > LIMITS.maxWords) throw fail("too-many", "Too many words.");
+  return lines;
+}
+
 export const start = mutation({
-  args: { code: v.string(), secret: v.string(), mode: turnMode, beatId },
+  args: {
+    code: v.string(),
+    secret: v.string(),
+    mode: turnMode,
+    beatId,
+    script: v.optional(v.array(v.array(v.string()))),
+  },
   handler: async (ctx, args) => {
     const room = await roomByCode(ctx, args.code);
     const me = await findPlayer(ctx, room, args.secret);
@@ -38,6 +52,7 @@ export const start = mutation({
       startsAt,
       endsAt,
       tokenMinted: false,
+      script: args.mode === "mic" || !args.script ? undefined : cleanScript(args.script),
     });
     await ctx.db.patch("rooms", room._id, {
       state: "countin",
@@ -106,15 +121,19 @@ export const putWords = mutation({
     assertLive(turn, Date.now());
     if (args.words.length > LIMITS.maxWords) throw fail("too-many", "Too many words.");
     const beat = BEATS[turn.beatId];
+    const lines = turn.script?.flatMap((line, bar) => line.map((text) => ({ text, bar })));
     for (const w of args.words) {
       if (!Number.isInteger(w.i) || w.i < 0 || w.i >= LIMITS.maxWords) continue;
-      const text = w.text.replace(/\s+/g, "").slice(0, LIMITS.maxWordLength);
+      // A typed turn keeps its own words and line breaks, whenever they land.
+      const planned = lines?.[w.i];
+      if (lines && !planned) continue;
+      const text = planned?.text ?? tidy(w.text);
       if (!text || !Number.isFinite(w.t)) continue;
       // No word can land before it could have been said. Skip it, keep the rest.
       const elapsed = Date.now() - turn.startsAt;
       if (w.t > elapsed + 1500) continue; // guard:future
       const t = Math.round(Math.max(-500, Math.min(turnMs(beat) + 1000, w.t)));
-      const row = { turnId: turn._id, i: w.i, text: mask(text), t, bar: barOf(beat, t) };
+      const row = { turnId: turn._id, i: w.i, text, t, bar: planned?.bar ?? barOf(beat, t) };
       const old = await ctx.db
         .query("words")
         .withIndex("by_turn_and_i", (q) => q.eq("turnId", turn._id).eq("i", w.i))

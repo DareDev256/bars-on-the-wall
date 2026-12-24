@@ -51,6 +51,7 @@ test("two browsers share a wall: typed turn, live words, reaction, export, pass"
   await expect(guest.getByTestId("poster-text")).toContainText("Cold paste", { timeout: 15_000 });
   await expect(guest.locator("main")).toHaveAttribute("data-state", "rapping");
   await expect(guest.getByTestId("poster-text")).not.toContainText("when I walk");
+  await expect(guest.getByTestId("poster")).toBeVisible();
 
   await guest.getByRole("button", { name: /^FIRE/ }).click();
   await expect(host.getByTestId("stamp")).toHaveText("FIRE");

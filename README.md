@@ -1,0 +1,95 @@
+# Bars on the Wall
+
+Rap four bars on a beat. Each word gets pasted onto a street poster, rhymes flood
+with the same ink, and you pass the mic by link so the next person answers on the
+same wall.
+
+**Live:** https://scintillating-ox-628.convex.site
+
+![A finished turn on the wall](docs/screenshots/2026-12-24_finished-wall.png)
+
+## Try it in one minute, no mic
+
+1. Press **Watch a turn**. A sample verse written for this app lands on the beat.
+2. Press **Take the wall**. Type four bars, or tap them in word by word.
+3. Open the wall's link in a second browser. Words show up there as they land.
+
+## How it works
+
+- **Convex** holds the rooms, the turn state machine (lobby, count-in, rapping,
+  inked, passed), live words, reactions, presence (`@convex-dev/presence`), rate
+  limits (`@convex-dev/rate-limiter`), voice takes in file storage, two crons and
+  the static site itself (`@convex-dev/static-hosting`).
+- **AssemblyAI** streaming (`assemblyai-stt-3-7-realtime`) gives words with
+  timestamps. The browser opens the socket with a temporary token minted by a
+  Convex action: one per turn, 60 seconds to use, 60 second session cap (the
+  lowest the API accepts), and it can open streaming only. Rhyme words from the
+  previous verse are sent as keyterms.
+- **Sentry** captures mic, socket and token failures. Error text is stripped and
+  wall links are redacted before anything leaves the page. It is off until a DSN
+  is set.
+- **Rhyme engine** (`shared/rhyme.ts`), plain TypeScript used by the page and the
+  server. No language model and no score: it counts rhymes and says what it
+  counted.
+- The poster is one canvas renderer for both the screen and the PNG, so the file
+  you save is the thing you saw.
+
+## Guards
+
+Every public function validates its arguments. The browser keeps a random secret
+and the server stores only its hash. You can write to your own turn only, inside
+its time window. `npm run test:guards` removes each guard in turn and requires a
+test to fail.
+
+## Run it
+
+```bash
+npm install
+npx convex dev          # creates a dev deployment and .env.local
+npm run dev             # in a second terminal
+```
+
+### Switch the mic on
+
+Save the AssemblyAI key in a file outside the repo, then run one command. No
+rebuild or redeploy is needed; open pages show the mic button straight away.
+
+```bash
+npx convex env set --prod ASSEMBLYAI_API_KEY --from-file ~/.secrets/assemblyai
+```
+
+Leave out `--prod` for your dev deployment. Sentry is the same:
+`npx convex env set --prod SENTRY_DSN --from-file <file>`. A trailing newline in
+the file is trimmed.
+
+```bash
+npm run typecheck && npm run lint && npm test
+npm run test:guards
+npm run test:e2e        # needs the Convex dev deployment
+npm run deploy          # backend and site to Convex production
+```
+
+## Honest limits
+
+- The live deployment has no AssemblyAI key yet, so it offers typed and tapped
+  turns only and says so. The mic path has been driven end to end in a browser
+  against a stand-in socket that follows the documented messages, never against
+  the real service.
+- Rhyme detection is from dictionary pronunciations. Delivery that bends a vowel
+  to make a rhyme will be missed, and slang outside the dictionary is guessed
+  from spelling. English only.
+- A beat through speakers can bleed into the mic. Headphones help.
+- A typed or tapped turn sends its lines to the room when it starts, so every
+  screen can set them in place. Someone reading network traffic could see a line
+  before it lands.
+- Word timing from the mic is lined up in the browser and has not been calibrated
+  across devices.
+- The first load is about 470 KB compressed, mostly the pronunciation dictionary.
+- Anonymous ids are cheap to make, so the daily caps are what bound spend: 150
+  mic tokens and 400 new walls a day.
+- The word blocklist is short and catches only exact words.
+
+## Licence
+
+MIT. Data and fonts are listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+Built with Claude Code.

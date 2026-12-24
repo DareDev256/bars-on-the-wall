@@ -12,6 +12,8 @@ const PAD = 40;
 
 export interface PosterModel {
   words: TimedWord[];
+  /** Which sheet this is, so a new one is not eased from the old. */
+  key?: string;
   /** Clock time, ms, at which each word lands. Missing means already down. */
   landAt?: number[];
   /** Lay out every word from the start (replays) or only those that landed. */
@@ -119,6 +121,8 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, x: number, y: numb
 export class Poster {
   private shown: (Box | undefined)[] = [];
   private cache: { key: string; analysis: Analysis } | null = null;
+  private sheet: string | undefined;
+  private last = 0;
 
   analysis(words: TimedWord[]): Analysis {
     const key = words.map((w) => `${w.bar}:${w.text}`).join(" ");
@@ -132,6 +136,15 @@ export class Poster {
     const landed = model.words.filter((_, i) => (model.landAt?.[i] ?? -Infinity) <= now);
     const laid = model.reserve ? model.words : landed;
     const a = this.analysis(laid);
+    // A new sheet starts clean: words should not fly in from the last one.
+    if (model.key !== this.sheet) {
+      this.sheet = model.key;
+      this.shown = [];
+    }
+    // Lines that re-break glide to their new places over about a third of a second.
+    const real = performance.now();
+    const glide = 1 - Math.exp(-Math.min(64, real - this.last) / 110);
+    this.last = real;
 
     ctx.clearRect(0, 0, W + PAD * 2, H + PAD * 2);
     ctx.save();
@@ -165,7 +178,7 @@ export class Poster {
     ctx.fillRect(M, 72, W - M * 2, 8);
     const headline = mask(model.by).toUpperCase();
     ctx.font = `900 100px ${DISPLAY}`;
-    const head = Math.min(178, ((W - M * 2) / ctx.measureText(headline).width) * 100);
+    const head = Math.min(166, ((W - M * 2) / ctx.measureText(headline).width) * 100);
     ctx.font = `900 ${head}px ${DISPLAY}`;
     ctx.fillStyle = HOT;
     ctx.fillText(headline, M + 6, 232 + 4);
@@ -174,7 +187,7 @@ export class Poster {
 
     // Words.
     ctx.font = `900 100px ${DISPLAY}`;
-    const masked = laid.map((w) => ({ bar: w.bar, text: mask(w.text) }));
+    const masked = laid.map((w, i) => ({ bar: w.bar, text: mask(w.text), inked: (a.familyOf[i] ?? -1) >= 0 }));
     const boxes = layout(masked, (t) => ctx.measureText(t).width, BODY);
 
     const landTime = (i: number) => model.landAt?.[i] ?? -1e9;
@@ -183,7 +196,7 @@ export class Poster {
       const prev = this.shown[i];
       let box = target;
       if (prev && !reduced) {
-        const k = 0.28;
+        const k = glide;
         box = {
           x: prev.x + (target.x - prev.x) * k,
           y: prev.y + (target.y - prev.y) * k,
@@ -196,7 +209,7 @@ export class Poster {
 
       const age = now - landTime(i);
       if (age < 0) {
-        moving = true;
+        if (Number.isFinite(age)) moving = true;
         return;
       }
       const slap = reduced ? 1 : clamp(age / 220);

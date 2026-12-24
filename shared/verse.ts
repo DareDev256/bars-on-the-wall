@@ -91,7 +91,11 @@ export function explain(s: Stats, mode: TurnMode): string[] {
       : `${s.rhymes} ${s.rhymes === 1 ? "rhyme" : "rhymes"} across ${say(s.inks)} ${s.inks === 1 ? "ink" : "inks"}.`,
   ];
   if (s.multis) {
-    lines.push(`${cap(say(s.multis))} ran more than one syllable deep, the longest ${say(s.longest)}.`);
+    lines.push(
+      s.longest === 2
+        ? `${cap(say(s.multis))} ran two syllables deep.`
+        : `${cap(say(s.multis))} ran more than one syllable deep, the longest ${say(s.longest)}.`,
+    );
   }
   if (s.words) lines.push(`${Math.round(s.density * 10)} in 10 syllables are part of a rhyme.`);
   if (s.onBeat !== null && s.words) lines.push(`${s.onBeat} of ${s.words} words landed on the beat.`);

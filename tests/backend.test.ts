@@ -53,6 +53,20 @@ describe("a turn", () => {
   });
 });
 
+describe("a typed turn", () => {
+  it("keeps the typed line breaks however late or early a word is tapped", async () => {
+    const { t, code } = await wall();
+    const script = [["cold", "paste"], ["brick"]];
+    const { turnId, startsAt } = await t.mutation(api.turns.start, { code, secret: HOST, mode: "tap", beatId: "subway", script });
+    vi.setSystemTime(startsAt + 9000);
+    const words = [say("swapped", 8000), say("paste", 8100, 1), say("brick", 8200, 2), say("extra", 8300, 3)];
+    await t.mutation(api.turns.putWords, { turnId, secret: HOST, words, total: 4 });
+    const room = await t.query(api.rooms.get, { code, secret: GUEST });
+    expect(room!.turns[0]!.script).toEqual(script);
+    expect(room!.turns[0]!.words.map((w) => [w.text, w.bar])).toEqual([["cold", 0], ["paste", 0], ["brick", 1]]);
+  });
+});
+
 describe("guards", () => {
   it("guard:ownership - only the rapper writes, finishes or saves a turn", async () => {
     const { t, code } = await wall();
@@ -155,6 +169,15 @@ describe("mic tokens", () => {
     expect(await t.action(api.tokens.mint, { turnId, secret: HOST })).toEqual({ ok: false, reason: "no-key" });
     const turn = await t.run((ctx) => ctx.db.get("turns", turnId));
     expect(turn!.tokenMinted).toBe(false);
+  });
+
+  it("trims a key that was loaded from a file", async () => {
+    const calls = stub();
+    vi.stubEnv("ASSEMBLYAI_API_KEY", "test-key\n");
+    const { t, code } = await wall();
+    const { turnId } = await start(t, code, HOST, "mic");
+    await t.action(api.tokens.mint, { turnId, secret: HOST });
+    expect((calls[0]!.headers as Record<string, string>).Authorization).toBe("test-key");
   });
 
   it("asks for a short, streaming only token", async () => {

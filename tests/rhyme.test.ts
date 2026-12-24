@@ -44,6 +44,21 @@ describe("rhyme engine", () => {
     expect(Math.max(...a.multis.map((m) => m.syllables))).toBeGreaterThanOrEqual(2);
   });
 
+  const deepest = (w: { text: string; bar: number }[]) => Math.max(0, ...analyse(w).multis.map((m) => m.syllables));
+
+  it("counts only the syllables a listener hears, not the filler between them", () => {
+    // name/stain and rain/train. "in the" and "on the" add nothing.
+    expect(deepest(bars("name in the rain", "stain on the train"))).toBe(2);
+    // ha-/map and chalk/walk. "of" against "I" and "a" against "a" add nothing.
+    expect(deepest(bars("a habit of chalk", "a map when I walk"))).toBe(2);
+    // Saying "let it" twice is repetition, so drip/stick stays a single rhyme.
+    expect(deepest(bars("let it drip", "let it stick"))).toBe(0);
+    // Both syllables inside the two words count.
+    expect(deepest(bars("static", "habit"))).toBe(2);
+    expect(deepest(sampleWords())).toBe(2);
+    expect(explain(statsFor(SAMPLE_BEAT, sampleWords(), "sample"), "sample")[1]).toMatch(/ran two syllables deep\.$/);
+  });
+
   it("keeps ink ids stable as words arrive", () => {
     const w = sampleWords();
     const full = analyse(w);

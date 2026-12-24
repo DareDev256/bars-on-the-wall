@@ -106,7 +106,7 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
     const b = BEATS[latest.beatId];
     spectating.current = playBeat(b, Date.now() + offset.current - latest.startsAt);
     return () => spectating.current?.stop();
-  }, [sound, latest?.id, latest?.state === "inked"]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [sound, latest?.id, latest?.state === "inked"]);
 
   // Stamps only fly for reactions that arrive while you are looking.
   useEffect(() => {
@@ -130,20 +130,31 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
     setTimeout(() => setStamps((s) => s.filter((x) => !added.some((a) => a.id === x.id))), 3200);
   }, [room]);
 
-  const shown = turn && live?.turnId === turn.id ? null : turn;
   const source = live && viewing === null ? live : null;
+  // Typed lines are known before they land, so the sheet is set once, up front.
+  const script = source ? source.script : (turn?.script ?? null);
+  const said: TimedWord[] = useMemo(() => {
+    const b = BEATS[turn?.beatId ?? chosenBeat];
+    if (source) return source.words.map((w) => ({ ...w, bar: barOf(b, w.t) }));
+    return turn?.words ?? [];
+  }, [source, turn, chosenBeat]);
   const words: TimedWord[] = useMemo(() => {
-    const beat = BEATS[turn?.beatId ?? chosenBeat];
-    if (source) return source.words.map((w) => ({ ...w, bar: barOf(beat, w.t) }));
-    return shown?.words ?? [];
-  }, [source, shown, turn?.beatId, chosenBeat]);
+    if (!script) return said;
+    const byIndex = new Map(said.map((w) => [w.i, w]));
+    return script
+      .flatMap((line, bar) => line.map((text) => ({ text, bar })))
+      .map((w, i) => ({ i, t: byIndex.get(i)?.t ?? 0, ...w }));
+  }, [script, said]);
+  const down = new Set(said.map((w) => w.i));
 
-  const key = turn?.id ?? "none";
+  const key = turn?.id ?? source?.turnId ?? "none";
   const now = performance.now();
   if (turn && turn.state !== "inked") openWhenLoaded.current.add(turn.id);
   const animate = openWhenLoaded.current.has(key);
   const landAt = animate
     ? words.map((w) => {
+        // Not said yet: its place is held and nothing is printed there.
+        if (script && !down.has(w.i)) return Infinity;
         const k = `${key}:${w.i}`;
         if (!landed.current.has(k)) landed.current.set(k, now);
         return landed.current.get(k)!;
@@ -158,8 +169,9 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
 
   const model: PosterModel = {
     words,
+    key,
     landAt,
-    reserve: false,
+    reserve: Boolean(script),
     by: turn?.by ?? (iHold ? "Your wall" : (holder?.name ?? "Open mic")),
     turn: turn?.n ?? 1,
     beatName: beat.name,
@@ -208,6 +220,7 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
     else if (typedWords) {
       setTyping(false);
       void driver.start(chosenBeat, { mode, bars: bars.map((b) => b.map((w) => w.slice(0, LIMITS.maxWordLength))) });
+      setText("");
     }
   };
 

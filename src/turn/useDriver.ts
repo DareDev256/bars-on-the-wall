@@ -26,6 +26,8 @@ export interface Live {
   words: Placed[];
   tapped: number;
   toTap: string[];
+  /** The typed lines, when there are any. */
+  script: string[][] | null;
   transport: Transport;
 }
 
@@ -67,7 +69,8 @@ export function useDriver(code: string) {
           }
         }
         const s = secret();
-        const res = await startTurn({ code, secret: s, mode: plan.mode, beatId });
+        const script = plan.mode === "mic" ? undefined : plan.bars;
+        const res = await startTurn({ code, secret: s, mode: plan.mode, beatId, script });
         const transport = playBeat(beat, res.serverNow - res.startsAt);
         const turnId = res.turnId;
         const length = turnMs(beat);
@@ -80,7 +83,7 @@ export function useDriver(code: string) {
         let offset = 0;
         const flat = plan.mode === "tap" ? plan.bars.flat() : [];
         const scheduled = plan.mode === "auto" ? autoPlace(beat, plan.bars) : [];
-        const state: Live = { turnId, mode: plan.mode, words, tapped: 0, toTap: flat, transport };
+        const state: Live = { turnId, mode: plan.mode, words, tapped: 0, toTap: flat, script: script ?? null, transport };
 
         const publish = () => setLive({ ...state, words });
         const flush = () => {

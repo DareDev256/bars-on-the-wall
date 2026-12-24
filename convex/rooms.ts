@@ -161,6 +161,7 @@ export const get = query({
           state: turn.state,
           startsAt: turn.startsAt,
           stats: turn.stats ?? null,
+          script: turn.state === "inked" ? null : (turn.script ?? null),
           words: words.map((w) => ({ i: w.i, text: w.text, t: w.t, bar: w.bar })),
           reactions: reactions.map((r) => ({ id: r._id, kind: r.kind })),
           audioUrl: recording ? await ctx.storage.getUrl(recording.storageId) : null,

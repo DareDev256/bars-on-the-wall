@@ -9,7 +9,7 @@
     "dev:backend": "convex dev",
     "build": "vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src convex tests scripts",
+    "lint": "eslint src convex shared tests e2e scripts public",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "test:guards": "node scripts/mutation-check.mjs",

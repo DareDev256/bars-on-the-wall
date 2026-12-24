@@ -1,7 +1,7 @@
 // Builds shared/dict.data.ts from CMUdict, keeping only everyday English words.
 // CMUdict: Copyright (C) 1993-2015 Carnegie Mellon University (BSD style, see THIRD_PARTY.md).
 // Word filter: an-array-of-english-words (MIT). Run: npm run dict
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);

@@ -52,6 +52,8 @@ export default defineSchema({
     startsAt: v.number(),
     endsAt: v.number(),
     tokenMinted: v.boolean(),
+    /** Typed and tapped turns: the lines, so every screen can set them once. */
+    script: v.optional(v.array(v.array(v.string()))),
     stats: v.optional(stats),
   }).index("by_room_and_n", ["roomId", "n"]),
   words: defineTable({

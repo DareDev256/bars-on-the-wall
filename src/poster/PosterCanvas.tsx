@@ -50,7 +50,8 @@ export function PosterCanvas({ model, clock }: Props) {
   }, [ready]);
 
   // Screen readers get the words the canvas paints.
-  const bars = [0, 1, 2, 3].map((b) => model.words.filter((w) => w.bar === b).map((w) => mask(w.text)).join(" "));
+  const spoken = model.words.filter((_, i) => model.landAt?.[i] !== Infinity);
+  const bars = [0, 1, 2, 3].map((b) => spoken.filter((w) => w.bar === b).map((w) => mask(w.text)).join(" "));
   return (
     <div className="sheet">
       <canvas ref={ref} className="poster" aria-hidden="true" data-testid="poster" />

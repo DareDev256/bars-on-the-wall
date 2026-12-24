@@ -17,6 +17,8 @@ export interface Multi {
   a: [number, number];
   b: [number, number];
   syllables: number;
+  /** The syllables that rhyme, as "word.syllable". */
+  heard: string[];
   family: number;
 }
 
@@ -93,46 +95,47 @@ function relation(a: Info, b: Info, barGap: number): "perfect" | "slant" | null 
 }
 
 /**
- * Longest run of matching syllables ending on words i and j, read backwards
- * across the line. Unstressed and filler syllables match each other.
+ * How many syllables a listener would hear rhyming at the end of words i and j,
+ * read backwards across each line. A syllable counts when both sides stress it
+ * with the same vowel, or when it sits inside the two rhyming words themselves.
+ * Short runs of filler may sit between two rhymes but never add to the count,
+ * and a repeated word ends the run: saying it again is not rhyming it.
  */
 function tailMatch(words: RhymeWord[], infos: Info[], i: number, j: number) {
   const walk = (end: number) => {
-    const out: { vowel: string; weak: boolean; word: number }[] = [];
-    for (let w = end; w >= 0 && words[w]!.bar === words[end]!.bar && out.length < 6; w--) {
+    const out: { vowel: string; weak: boolean; word: number; syl: number }[] = [];
+    for (let w = end; w >= 0 && words[w]!.bar === words[end]!.bar && out.length < 8; w--) {
       const inf = infos[w]!;
       for (let s = inf.syl.length - 1; s >= 0; s--) {
         const syl = inf.syl[s]!;
-        out.push({ vowel: syl.vowel, weak: inf.stop || !syl.stressed, word: w });
+        const weak = inf.stop || !syl.stressed;
+        const vowel = !syl.stressed && WEAK_VOWELS.has(syl.vowel) ? "_" : syl.vowel;
+        out.push({ vowel, weak, word: w, syl: s });
       }
     }
     return out;
   };
   const a = walk(i);
   const b = walk(j);
-  let length = 0;
-  let strong = 0;
-  let count = 0;
-  let strongCount = 0;
-  let startA = i;
-  let startB = j;
+  const counted: [string, string][] = [];
+  let bridge = 0;
   for (let k = 0; k < Math.min(a.length, b.length); k++) {
     const x = a[k]!;
     const y = b[k]!;
     if (x.word === j || y.word === i) break;
-    const exact = x.vowel === y.vowel;
-    if (!exact && !(x.weak && y.weak)) break;
-    count++;
-    if (exact && (!x.weak || !y.weak)) strong++;
-    // A run only extends on a real match, never on trailing filler.
-    if (exact) {
-      length = count;
-      strongCount = strong;
-      startA = x.word;
-      startB = y.word;
+    const inside = x.word === i && y.word === j;
+    const same = repeats(infos[x.word]!.norm, infos[y.word]!.norm);
+    const filler = infos[x.word]!.stop && infos[y.word]!.stop;
+    if (!inside && same && !filler) break;
+    const rhymes = x.vowel === y.vowel && !same && (inside || (!x.weak && !y.weak));
+    if (rhymes) {
+      counted.push([`${x.word}.${x.syl}`, `${y.word}.${y.syl}`]);
+      bridge = 0;
+    } else if (!x.weak || !y.weak || ++bridge > 2) {
+      break;
     }
   }
-  return { length, strong: strongCount, startA, startB };
+  return counted;
 }
 
 export function analyse(words: RhymeWord[]): Analysis {
@@ -179,12 +182,16 @@ export function analyse(words: RhymeWord[]): Analysis {
       for (let x = 0; x < y; x++) {
         const i = f.members[x]!;
         const j = f.members[y]!;
-        const m = tailMatch(words, infos, i, j);
-        const insideOneWord = m.startA === i && m.startB === j;
-        if (m.length < 2 || m.strong < (insideOneWord ? 1 : 2)) continue;
-        if (!best || m.length > best.syllables) {
-          best = { a: [m.startA, i], b: [m.startB, j], syllables: m.length, family: f.id };
-        }
+        const heard = tailMatch(words, infos, i, j);
+        if (heard.length < 2 || (best && heard.length <= best.syllables)) continue;
+        const first = heard[heard.length - 1]!;
+        best = {
+          a: [parseInt(first[0]), i],
+          b: [parseInt(first[1]), j],
+          syllables: heard.length,
+          heard: heard.flat(),
+          family: f.id,
+        };
       }
       if (best) multis.push(best);
     }
@@ -195,9 +202,7 @@ export function analyse(words: RhymeWord[]): Analysis {
     for (let s = fromSyl; s < infos[w]!.syl.length; s++) rhymed.add(`${w}.${s}`);
   };
   for (const f of families) for (const m of f.members) mark(m, infos[m]!.syl.length - infos[m]!.tailLength);
-  for (const m of multis) {
-    for (const [from, to] of [m.a, m.b]) for (let w = from; w <= to; w++) mark(w, 0);
-  }
+  for (const m of multis) for (const key of m.heard) rhymed.add(key);
 
   return {
     families,

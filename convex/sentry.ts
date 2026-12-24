@@ -1,6 +1,6 @@
 /** Server side capture without an SDK: one envelope, no words, no audio, no ids. */
 export async function report(message: string, context: Record<string, string | number>) {
-  const dsn = process.env.SENTRY_DSN;
+  const dsn = process.env.SENTRY_DSN?.trim();
   if (!dsn) return false;
   try {
     const url = new URL(dsn);
