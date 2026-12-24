@@ -287,6 +287,15 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
             </div>
           )}
 
+          {turn?.audioUrl && (
+            <div className="take">
+              <audio controls preload="none" src={turn.audioUrl} />
+              {turn.mine && (
+                <button className="strip strip-ghost strip-sm" onClick={() => act(() => removeTake({ turnId: turn.id, secret: secret() }))}>Delete my voice</button>
+              )}
+            </div>
+          )}
+
           {canRap && (
             <div className="my-turn">
               <p className="status">{latest ? "Your turn. Answer that." : "You have the mic."}</p>
@@ -325,15 +334,6 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
 
           {!live && !busy && me && !canRap && (
             <p className="status">{holder?.name} has the mic. Stay put, you will see it land.</p>
-          )}
-
-          {turn?.audioUrl && (
-            <div className="take">
-              <audio controls preload="none" src={turn.audioUrl} />
-              {turn.mine && (
-                <button className="strip strip-ghost strip-sm" onClick={() => act(() => removeTake({ turnId: turn.id, secret: secret() }))}>Delete my voice</button>
-              )}
-            </div>
           )}
 
           {error && <p className="problem" role="alert">{error}</p>}

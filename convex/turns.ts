@@ -110,9 +110,9 @@ export const putWords = mutation({
       if (!Number.isInteger(w.i) || w.i < 0 || w.i >= LIMITS.maxWords) continue;
       const text = w.text.replace(/\s+/g, "").slice(0, LIMITS.maxWordLength);
       if (!text || !Number.isFinite(w.t)) continue;
-      // No word can land before it could have been said.
+      // No word can land before it could have been said. Skip it, keep the rest.
       const elapsed = Date.now() - turn.startsAt;
-      if (w.t > elapsed + 1500) throw fail("too-early", "That word is ahead of the clock."); // guard:future
+      if (w.t > elapsed + 1500) continue; // guard:future
       const t = Math.round(Math.max(-500, Math.min(turnMs(beat) + 1000, w.t)));
       const row = { turnId: turn._id, i: w.i, text: mask(text), t, bar: barOf(beat, t) };
       const old = await ctx.db

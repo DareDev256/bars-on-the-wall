@@ -79,8 +79,11 @@ describe("guards", () => {
 
   it("guard:future - a word cannot land before it could be said", async () => {
     const { t, code } = await wall();
-    const { turnId } = await start(t, code);
-    await expect(t.mutation(api.turns.putWords, { turnId, secret: HOST, words: [say("soon", 8000)], total: 1 })).rejects.toThrow(/ahead of the clock/);
+    const { turnId, startsAt } = await start(t, code);
+    vi.setSystemTime(startsAt + 1000);
+    await t.mutation(api.turns.putWords, { turnId, secret: HOST, words: [say("now", 500), say("soon", 8000, 1)], total: 2 });
+    const room = await t.query(api.rooms.get, { code, secret: HOST });
+    expect(room!.turns[0]!.words.map((w) => w.text)).toEqual(["now"]);
   });
 
   it("guard:mic-start - you cannot take the mic from someone who is here", async () => {
