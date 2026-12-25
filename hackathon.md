@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-24T22:41:21Z
-- **Last updated:** 2026-12-24T23:51:18Z
+- **Last updated:** 2026-12-25T01:52:06Z
 
 ## Partner evidence
 
@@ -45,3 +45,13 @@ for ten minutes, unattached uploads are swept every six hours, and stale walls a
 cleared fully. Three guards added, each with a test that fails without it
 (`convex/recordings.ts`, `convex/cleanup.ts`, `src/turn/useDriver.ts`). Convex
 features: crons, file storage, indexes, paginated queries.
+
+### 2026-12-25 - 42c5ea0
+The mic went live on the public site. The first runs against the real AssemblyAI
+service, with a synthetic voice spoken into a browser microphone, showed dropped
+pickups, lines cut on the downbeat and prose punctuation; all three are fixed. The
+page closes the session as the turn ends. Sentry is on: a socket dropped on purpose
+on the live site was reported without the name, words or wall link. Not yet tested
+with real rappers or phones (`src/mic/place.ts`, `shared/beats.ts`,
+`convex/turns.ts`, `src/turn/useDriver.ts`). Convex features: mutations, actions,
+realtime queries.
