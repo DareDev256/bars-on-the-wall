@@ -48,6 +48,8 @@ async function wall(page: Page, transcriber: (ws: WebSocketRoute) => void = () =
     });
   });
   await page.routeWebSocket(/assemblyai/, transcriber);
+  // Run against the live site (E2E_BASE_URL), a pretend failure must not raise a real alert.
+  await page.route(/ingest\..*sentry\.io/, (r) => r.abort());
   await page.goto("/");
   await page.getByRole("button", { name: "Take the wall" }).click();
   await page.waitForURL(/\/r\/[a-z0-9]{12}$/);
