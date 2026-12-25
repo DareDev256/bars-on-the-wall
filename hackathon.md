@@ -13,7 +13,7 @@
 - **Auth:** none
 - **AI models:** assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-24T22:41:21Z
-- **Last updated:** 2026-12-25T01:52:06Z
+- **Last updated:** 2026-12-25T07:37:03Z
 
 ## Partner evidence
 
@@ -55,3 +55,12 @@ on the live site was reported without the name, words or wall link. Not yet test
 with real rappers or phones (`src/mic/place.ts`, `shared/beats.ts`,
 `convex/turns.ts`, `src/turn/useDriver.ts`). Convex features: mutations, actions,
 realtime queries.
+
+### 2026-12-25 - 850c470
+A mic turn that loses its transcriber, its network or its mic now stops at once and
+puts the words heard so far in the typing box. Before, the page went on saying it was
+listening. Typed lines stay until their turn runs, and a refused mic can be tried again
+without a reload. Sentry reports carry the failure code and say when our own test
+browser caused them. Browser tests act out each failure with a stand-in transcriber
+(`src/turn/useDriver.ts`, `src/turn/trouble.ts`, `src/mic/assemblyai.ts`,
+`e2e/trouble.spec.ts`). Convex features: mutations, actions.

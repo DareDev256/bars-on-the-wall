@@ -64,6 +64,24 @@ const goesOn = async (page: Page) => {
   await expect(page.getByText(/Count in|Pasting your bars/)).toBeVisible({ timeout: 30_000 });
 };
 
+test("nothing breaks: a mic turn runs to its end and says nothing about trouble", async ({ page }) => {
+  await wall(page, (ws) => {
+    hearsOneLine(() => {})(ws);
+    ws.onMessage((m) => {
+      if (!String(m).includes("Terminate")) return;
+      say(ws, { type: "Termination", session_duration_seconds: 15 });
+      void ws.close({ code: 1000 });
+    });
+  });
+  await page.getByRole("button", { name: "Rap it" }).click();
+  await expect(page.getByText("We are listening")).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator("main")).toHaveAttribute("data-state", "inked", { timeout: 30_000 });
+  await expect(page.getByTestId("poster-text")).toContainText("landed on the beat");
+  await expect.poll(async () => (await page.getByTestId("poster-text").innerText()).replace(/\s+/g, "")).toContain(HEARD.join(""));
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Rap it" })).toBeVisible();
+});
+
 test("the transcriber drops mid verse: it stops listening, keeps the words and hands them back", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await wall(page, hearsOneLine((ws) => void ws.close({ code: 4001, reason: "test" })));

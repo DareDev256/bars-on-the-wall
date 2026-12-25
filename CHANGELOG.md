@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1, 2026-12-25
+
+- If the transcriber, the network or the mic goes in the middle of a verse, the turn
+  stops there instead of listening to nothing. The words heard so far go in the typing
+  box, so you can finish them by hand or rap again.
+- A transcriber that never answers is noticed after six seconds.
+- Typed lines stay in the box until their turn has really started.
+- A mic prompt nobody answered no longer blocks typed bars, and a refused mic can be
+  tried again without a reload.
+- Messages show above the controls, not below them.
+- Sentry reports carry the failure code as a tag, say when the browser was a scripted
+  one, and stay one issue from deploy to deploy.
+
 ## 0.2.0, 2026-12-24
 
 - The mic is live on the public site, through AssemblyAI streaming.

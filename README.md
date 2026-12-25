@@ -32,6 +32,10 @@ The mic is live. No mic, or no wish to use one: type your bars or tap them in.
   removed and wall links in the page address are redacted before an event is sent;
   the app's own reports carry a fixed message and an error code. It is on for the live
   site, and off anywhere no DSN is set.
+- **When something breaks mid verse** (transcriber, network or mic), the turn stops, the
+  words heard so far are kept in the typing box, and the page says what happened
+  (`src/turn/trouble.ts`). `e2e/trouble.spec.ts` acts out each case with a stand-in
+  transcriber.
 - **Rhyme engine** (`shared/rhyme.ts`), plain TypeScript used by the page and the
   server. No language model and no score: it counts rhymes and says what it
   counted.
