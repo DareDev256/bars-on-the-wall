@@ -105,7 +105,7 @@ export function useDriver(code: string) {
 
         const publish = () => setLive({ ...state, words });
         const flush = () => {
-          const key = words.map((w) => `${w.text}@${w.t}`).join("|");
+          const key = words.map((w) => `${w.text}@${w.t}/${w.bar}`).join("|");
           if (key === sent) return;
           sent = key;
           const payload = words.slice(0, 100).map(({ i, text, t, bar }) => ({ i, text, t, bar }));

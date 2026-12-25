@@ -84,6 +84,11 @@ describe("AssemblyAI adapter", () => {
     expect(splitBars(BEATS.subway, [{ t: 100 }, { t: 9000 }])).toEqual([0, 3]);
   });
 
+  it("leaves a silent bar empty", () => {
+    expect(splitBars(BEATS.subway, [{ t: 2600 }, { t: 2900 }])).toEqual([1, 1]);
+    expect(splitBars(BEATS.subway, [{ t: 0 }, { t: 400 }, { t: 5500 }, { t: 5900 }])).toEqual([0, 0, 2, 2]);
+  });
+
   it("prefers the end of a phrase over a long word", () => {
     // "rain." is held right up to the next line; "drip" is followed by a wider start gap.
     const heard = [

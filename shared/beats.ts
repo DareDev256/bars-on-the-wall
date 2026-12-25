@@ -82,6 +82,11 @@ export function splitBars(b: Beat, words: Said[]): number[] {
     const from = starts.at(-1) ?? 0;
     let best = words.findIndex((w, k) => k >= from && w.t >= downbeat - beatMs(b) / 4);
     if (best < 0) best = words.length;
+    // The next word is already in this bar, so the one before it was silent.
+    if (best === from) {
+      starts.push(from);
+      continue;
+    }
     let bestScore = -Infinity;
     for (let k = Math.max(1, from + 1); k < words.length; k++) {
       const off = words[k]!.t - downbeat;
