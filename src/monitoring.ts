@@ -34,5 +34,13 @@ export function report(message: string, context: Record<string, string | number>
     if (early.length < 10) early.push([message, context]);
     return;
   }
-  sentry.captureMessage(message, { level: "error", tags: { area: message.split(" ")[0] }, extra: context });
+  sentry.captureMessage(message, {
+    level: "error",
+    // Tags are what the alert mail prints, so the mail says which failure it was
+    // and whether a scripted browser (our own tests) or a person met it.
+    tags: { area: message.split(" ")[0], ...context, robot: globalThis.navigator?.webdriver ? "yes" : "no" },
+    // Bundles are renamed on every deploy. Group by what failed, not by file names.
+    fingerprint: [message, ...Object.values(context).map(String)],
+    extra: context,
+  });
 }
