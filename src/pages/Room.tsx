@@ -5,7 +5,6 @@ import { api } from "../../convex/_generated/api";
 import { BEATS, BEAT_IDS, beatMs, type BeatId } from "../../shared/beats";
 import { LIMITS } from "../../shared/limits";
 import { explain, toBars, type TimedWord } from "../../shared/verse";
-import { barOf } from "../../shared/beats";
 import { playBeat, audio, type Transport } from "../audio/beat";
 import { errorText, saveTag, secret, tag } from "../id";
 import { PosterCanvas } from "../poster/PosterCanvas";
@@ -134,10 +133,8 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
   // Typed lines are known before they land, so the sheet is set once, up front.
   const script = source ? source.script : (turn?.script ?? null);
   const said: TimedWord[] = useMemo(() => {
-    const b = BEATS[turn?.beatId ?? chosenBeat];
-    if (source) return source.words.map((w) => ({ ...w, bar: barOf(b, w.t) }));
-    return turn?.words ?? [];
-  }, [source, turn, chosenBeat]);
+    return source?.words ?? turn?.words ?? [];
+  }, [source, turn]);
   const words: TimedWord[] = useMemo(() => {
     if (!script) return said;
     const byIndex = new Map(said.map((w) => [w.i, w]));
@@ -323,6 +320,10 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
               {!showTyped && (
                 <>
                   <button className="mic" onClick={() => rap("mic")}><span>Rap it</span></button>
+                  <p className="note">
+                    Your voice goes to AssemblyAI to be turned into words. On our free plan they may keep it and use it to
+                    improve their models. Typing sends no audio.
+                  </p>
                   <label className="check">
                     <input type="checkbox" checked={keepVoice} onChange={(e) => setKeepVoice(e.target.checked)} />
                     Record my take so I can choose to save it

@@ -9,6 +9,7 @@ export interface Heard {
   text: string;
   /** Milliseconds from the start of the audio sent. */
   start: number;
+  end?: number;
 }
 
 export interface SocketLike {
@@ -45,7 +46,7 @@ export function streamUrl(token: string, keyterms: string[] = []) {
 interface Message {
   type?: string;
   turn_order?: number;
-  words?: { text?: unknown; start?: unknown }[];
+  words?: { text?: unknown; start?: unknown; end?: unknown }[];
   configuration?: { model?: string };
   error_code?: number;
 }
@@ -85,7 +86,9 @@ export function openStream(opts: StreamOptions) {
       turns.set(
         m.turn_order,
         (m.words ?? []).flatMap((w) =>
-          typeof w.text === "string" && typeof w.start === "number" ? [{ text: w.text, start: w.start }] : [],
+          typeof w.text === "string" && typeof w.start === "number" 
+            ? [{ text: w.text, start: w.start, ...(typeof w.end === "number" ? { end: w.end } : {}) }]
+            : [],
         ),
       );
       opts.onWords([...turns.keys()].sort((a, b) => a - b).flatMap((k) => turns.get(k)!));

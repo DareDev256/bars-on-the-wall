@@ -59,6 +59,43 @@ export function barOf(b: Beat, t: number): number {
   return Math.max(0, Math.min(BARS - 1, Math.floor((t + beatMs(b) / 4) / barMs(b))));
 }
 
+/** How early a rapper may come in ahead of the first downbeat: two beats. */
+export const pickupMs = (b: Beat) => beatMs(b) * 2;
+
+export interface Said {
+  t: number;
+  /** When the word stopped, if known. */
+  end?: number;
+  /** How strongly the transcript says a phrase ended here: 0, 1 comma, 2 full stop. */
+  stop?: 0 | 1 | 2;
+}
+
+/**
+ * The bar each spoken word belongs to. Rappers lean into a line before its
+ * downbeat or run past it, so each break goes where the phrase really ends near
+ * the downbeat: a silence, or a stop in the transcript. Words come in order.
+ */
+export function splitBars(b: Beat, words: Said[]): number[] {
+  const starts: number[] = [];
+  for (let bar = 1; bar < BARS; bar++) {
+    const downbeat = bar * barMs(b);
+    const from = starts.at(-1) ?? 0;
+    let best = words.findIndex((w, k) => k >= from && w.t >= downbeat - beatMs(b) / 4);
+    if (best < 0) best = words.length;
+    let bestScore = -Infinity;
+    for (let k = Math.max(1, from + 1); k < words.length; k++) {
+      const off = words[k]!.t - downbeat;
+      if (off < -beatMs(b) * 2 || off > beatMs(b) * 1.5) continue;
+      const before = words[k - 1]!;
+      const silence = words[k]!.t - (before.end ?? before.t);
+      const score = silence + (before.stop ?? 0) * 200 - Math.abs(off) * 0.35;
+      if (score > bestScore) [best, bestScore] = [k, score];
+    }
+    starts.push(best);
+  }
+  return words.map((_, k) => starts.filter((s) => k >= s).length);
+}
+
 /** Distance in ms from the nearest eighth note. */
 export function offBeatMs(b: Beat, t: number): number {
   const eighth = beatMs(b) / 2;

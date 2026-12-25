@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.0, 2026-12-24
+
+- The mic is live on the public site, through AssemblyAI streaming.
+- Lines from the mic break where the phrase ends, not exactly on the downbeat.
+- A short pickup before the first bar is kept.
+- Words from the mic are printed without the transcript's commas and full stops.
+- The page says where your voice goes before you press the mic button.
+- Sentry reports are on for the live site.
+
 ## 0.1.1, 2026-12-24
 
 - The microphone is released if you leave while a turn is still starting.

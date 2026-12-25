@@ -51,6 +51,16 @@ describe("a turn", () => {
     const room = await t.query(api.rooms.get, { code, secret: HOST });
     expect(room!.turns[0]!.words.map((w) => w.text)).toEqual(["paste"]);
   });
+
+  it("takes the page's line break, but only when it is a real bar", async () => {
+    const { t, code } = await wall();
+    const { turnId, startsAt } = await start(t, code);
+    vi.setSystemTime(startsAt + 4000);
+    const words = [{ ...say("early", 2000), bar: 1 }, { ...say("far", 2100, 1), bar: 9 }, { ...say("half", 2200, 2), bar: 0.5 }, { ...say("under", 2300, 3), bar: -1 }];
+    await t.mutation(api.turns.putWords, { turnId, secret: HOST, words, total: 4 });
+    const room = await t.query(api.rooms.get, { code, secret: HOST });
+    expect(room!.turns[0]!.words.map((w) => w.bar)).toEqual([1, 0, 0, 0]);
+  });
 });
 
 describe("a typed turn", () => {

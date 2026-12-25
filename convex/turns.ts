@@ -5,12 +5,15 @@ import { internalMutation, mutation, type MutationCtx } from "./_generated/serve
 import { beatId, turnMode } from "./schema";
 import { assertLive, fail, findPlayer, limit, ownTurn, roomByCode } from "./guards";
 import { onlinePlayers } from "./rooms";
-import { BARS, BEATS, barOf, countInMs, turnMs } from "../shared/beats";
+import { BARS, BEATS, barOf, countInMs, pickupMs, turnMs } from "../shared/beats";
 import { LIMITS } from "../shared/limits";
 import { mask } from "../shared/mask";
 import { statsFor } from "../shared/verse";
 
 const tidy = (text: string) => mask(text.replace(/\s+/g, "").slice(0, LIMITS.maxWordLength));
+
+/** The page hears the pauses, so it says where a line breaks. Only a real bar counts. */
+const cleanBar = (bar?: number) => (bar !== undefined && Number.isInteger(bar) && bar >= 0 && bar < BARS ? bar : null);
 
 function cleanScript(script: string[][]) {
   const lines = script.slice(0, BARS).map((line) => line.slice(0, LIMITS.maxWords).map(tidy).filter(Boolean));
@@ -113,7 +116,7 @@ export const putWords = mutation({
   args: {
     turnId: v.id("turns"),
     secret: v.string(),
-    words: v.array(v.object({ i: v.number(), text: v.string(), t: v.number() })),
+    words: v.array(v.object({ i: v.number(), text: v.string(), t: v.number(), bar: v.optional(v.number()) })),
     total: v.number(),
   },
   handler: async (ctx, args) => {
@@ -132,8 +135,8 @@ export const putWords = mutation({
       // No word can land before it could have been said. Skip it, keep the rest.
       const elapsed = Date.now() - turn.startsAt;
       if (w.t > elapsed + 1500) continue; // guard:future
-      const t = Math.round(Math.max(-500, Math.min(turnMs(beat) + 1000, w.t)));
-      const row = { turnId: turn._id, i: w.i, text, t, bar: planned?.bar ?? barOf(beat, t) };
+      const t = Math.round(Math.max(-pickupMs(beat), Math.min(turnMs(beat) + 1000, w.t)));
+      const row = { turnId: turn._id, i: w.i, text, t, bar: planned?.bar ?? cleanBar(w.bar) ?? barOf(beat, t) };
       const old = await ctx.db
         .query("words")
         .withIndex("by_turn_and_i", (q) => q.eq("turnId", turn._id).eq("i", w.i))

@@ -6,8 +6,7 @@ same wall.
 
 **Live:** https://scintillating-ox-628.convex.site
 
-**Today the live wall takes typed or tapped bars.** The mic is built and waits on
-an AssemblyAI key; see [Honest limits](#honest-limits).
+The mic is live. No mic, or no wish to use one: type your bars or tap them in.
 
 ![A finished turn on the wall](docs/screenshots/2026-12-24_finished-wall.png)
 
@@ -27,11 +26,12 @@ an AssemblyAI key; see [Honest limits](#honest-limits).
   timestamps. The browser opens the socket with a temporary token minted by a
   Convex action: one per turn, 60 seconds to use, 60 second session cap (the
   lowest the API accepts), and it can open streaming only. Rhyme words from the
-  previous verse are sent as keyterms.
+  previous verse are sent as keyterms. Each line breaks where the phrase really
+  ends near the downbeat, using word end times and the transcript's punctuation.
 - **Sentry** captures mic, socket and token failures. Exception text is
   removed and wall links in the page address are redacted before an event is sent;
-  the app's own reports carry a fixed message and an error code. It is off until a DSN
-  is set.
+  the app's own reports carry a fixed message and an error code. It is on for the live
+  site, and off anywhere no DSN is set.
 - **Rhyme engine** (`shared/rhyme.ts`), plain TypeScript used by the page and the
   server. No language model and no score: it counts rhymes and says what it
   counted.
@@ -53,7 +53,7 @@ npx convex dev          # creates a dev deployment and .env.local
 npm run dev             # in a second terminal
 ```
 
-### Switch the mic on
+### Switch the mic on for your own deployment
 
 Save the AssemblyAI key in a file outside the repo, then run one command. No
 rebuild or redeploy is needed; open pages show the mic button straight away.
@@ -75,10 +75,14 @@ npm run deploy          # backend and site to Convex production
 
 ## Honest limits
 
-- The live deployment has no AssemblyAI key yet, so it offers typed and tapped
-  turns only and says so. The mic path has been driven end to end in a browser
-  against a stand-in socket that follows the documented messages, never against
-  the real service.
+- The live mic path has been tested against the real AssemblyAI service with a
+  synthetic voice speaking on the beat into a browser's microphone. It has not been
+  tested across real rappers, rooms, accents or phones.
+- Come in about a second before the first bar and the first word can be left off,
+  and a line can break a few words late.
+- Voice audio is sent to AssemblyAI to be transcribed. This project is on their free
+  plan, where they may keep it and use it to improve their models, and the page says so
+  beside the mic button. Typed and tapped turns send no audio.
 - Rhyme detection is from dictionary pronunciations. Delivery that bends a vowel
   to make a rhyme will be missed, and slang outside the dictionary is guessed
   from spelling. English only.

@@ -18,8 +18,8 @@
 ## Partner evidence
 
 - **Convex:** schema, rooms, turn state, live words, presence, rate limits, file storage, crons and site hosting (`convex/schema.ts`, `convex/rooms.ts`, `convex/turns.ts`, `convex/limits.ts`, `convex/recordings.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `convex/http.ts`)
-- **AssemblyAI:** streaming speech to text with one temporary token per turn; the live deployment has no key yet, so typed and tapped turns are the active path there (`convex/tokens.ts`, `src/mic/assemblyai.ts`)
-- **Sentry:** mic, socket and token failures; off on the live deployment until a DSN is set (`src/monitoring.ts`, `convex/sentry.ts`)
+- **AssemblyAI:** streaming speech to text with one temporary token per turn; live on the public site, with typed and tapped turns when there is no mic (`convex/tokens.ts`, `src/mic/assemblyai.ts`)
+- **Sentry:** mic, socket and token failures, reporting from the live site (`src/monitoring.ts`, `convex/sentry.ts`)
 
 ## Log
 

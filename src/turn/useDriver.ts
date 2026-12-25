@@ -108,7 +108,7 @@ export function useDriver(code: string) {
           const key = words.map((w) => `${w.text}@${w.t}`).join("|");
           if (key === sent) return;
           sent = key;
-          const payload = words.slice(0, 100).map(({ i, text, t }) => ({ i, text, t }));
+          const payload = words.slice(0, 100).map(({ i, text, t, bar }) => ({ i, text, t, bar }));
           inFlight = putWords({ turnId, secret: s, words: payload, total: payload.length }).catch((e: unknown) => {
             if (!done) setProblem(errorText(e));
           });
@@ -161,7 +161,7 @@ export function useDriver(code: string) {
             if (plan.mode !== "tap" || done || state.tapped >= flat.length) return;
             const t = transport.now();
             if (t < -200) return;
-            words = [...words, { i: state.tapped, text: flat[state.tapped]!, t: Math.round(t) }];
+            words = [...words, { i: state.tapped, text: flat[state.tapped]!, t: Math.round(t), bar: 0 }];
             state.tapped++;
             publish();
             flush();
@@ -187,7 +187,7 @@ export function useDriver(code: string) {
             token: minted.token,
             keyterms: minted.keyterms,
             onWords: (heard) => {
-              words = placeHeard(heard, offset, length);
+              words = placeHeard(heard, offset, beat);
               publish();
             },
             onFail: (info) => {

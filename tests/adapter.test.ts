@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MODEL, openStream, streamUrl, type SocketLike } from "../src/mic/assemblyai";
 import { placeHeard, type Placed } from "../src/mic/place";
+import { BEATS, splitBars } from "../shared/beats";
 
 /** Plays back messages shaped like the ones in the streaming docs. */
 function fake() {
@@ -64,8 +65,32 @@ describe("AssemblyAI adapter", () => {
     const placed: Placed[] = placeHeard(
       [{ text: "yo", start: 100 }, { text: "paste", start: 2800 }, { text: "late", start: 30_000 }],
       -2700,
-      10_909,
+      BEATS.subway,
     );
-    expect(placed).toEqual([{ i: 0, text: "paste", t: 100 }]);
+    expect(placed).toEqual([{ i: 0, text: "paste", t: 100, bar: 0 }]);
+  });
+
+  it("keeps a pickup into bar one and prints words without prose punctuation", () => {
+    const heard = [{ text: "Cold", start: 2000 }, { text: "rain.", start: 2900 }, { text: "don't,", start: 3300 }, { text: "-", start: 3400 }];
+    expect(placeHeard(heard, -2700, BEATS.subway).map((w) => [w.text, w.t])).toEqual([["Cold", -700], ["rain", 200], ["don't", 600]]);
+  });
+
+  it("breaks bars at the pause near the downbeat, not exactly on it", () => {
+    // Four words a bar at 88 BPM, every line coming in 500 ms early.
+    const early = [0, 1, 2, 3].flatMap((bar) => [0, 450, 900, 1350].map((t) => ({ t: bar * 2727 + t - 500 })));
+    expect(splitBars(BEATS.subway, early)).toEqual([0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3]);
+    expect(splitBars(BEATS.subway, [])).toEqual([]);
+    expect(splitBars(BEATS.subway, [{ t: 100 }])).toEqual([0]);
+    expect(splitBars(BEATS.subway, [{ t: 100 }, { t: 9000 }])).toEqual([0, 3]);
+  });
+
+  it("prefers the end of a phrase over a long word", () => {
+    // "rain." is held right up to the next line; "drip" is followed by a wider start gap.
+    const heard = [
+      { text: "the", start: 1500, end: 1600 }, { text: "rain.", start: 1700, end: 2300 },
+      { text: "Let", start: 2400, end: 2500 }, { text: "it", start: 2550, end: 2650 },
+      { text: "drip,", start: 2700, end: 3300 }, { text: "let", start: 3420, end: 3500 },
+    ];
+    expect(placeHeard(heard, 0, BEATS.subway).map((w) => w.bar)).toEqual([0, 0, 1, 1, 1, 1]);
   });
 });
