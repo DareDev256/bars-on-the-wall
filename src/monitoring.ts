@@ -18,7 +18,8 @@ export async function startMonitoring(dsn: string | null | undefined) {
     beforeSend(event) {
       delete event.user;
       // An error message can quote whatever was on screen. Keep type and stack only.
-      for (const e of event.exception?.values ?? []) e.value = "[removed]";
+      // event.message is set only by report() below, which sends fixed text.
+      for (const e of event.exception?.values ?? []) e.value = event.message ?? "[removed]";
       if (event.request?.url) event.request.url = event.request.url.replace(/\/r\/[^/?#]+/, "/r/[wall]");
       if (event.request) delete event.request.headers;
       return event;
