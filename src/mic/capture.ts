@@ -5,6 +5,8 @@ export interface Mic {
   listen: (onChunk: (chunk: ArrayBuffer) => void) => number;
   record: () => void;
   level: () => number;
+  /** Called if the microphone itself goes away: unplugged, or taken back. */
+  onLost: (gone: () => void) => void;
   /** The take as a file, if one was recorded. */
   stop: () => Promise<Blob | null>;
 }
@@ -47,6 +49,9 @@ export async function openMic(): Promise<Mic> {
     level() {
       meter.getFloatTimeDomainData(samples);
       return Math.min(1, Math.sqrt(samples.reduce((a, s) => a + s * s, 0) / samples.length) * 5);
+    },
+    onLost(gone) {
+      for (const track of stream.getAudioTracks()) track.onended = gone;
     },
     async stop() {
       node.port.onmessage = null;

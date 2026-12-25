@@ -61,6 +61,45 @@ describe("AssemblyAI adapter", () => {
     expect(fails).toEqual([{ stage: "server", code: 1008 }]);
   });
 
+  it("says so when the service never answers", async () => {
+    const { socket } = fake();
+    const fails: unknown[] = [];
+    openStream({ token: "t", connectMs: 5, socket: () => socket, onWords: () => {}, onFail: (f) => fails.push(f) });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(fails).toEqual([{ stage: "connect", code: 0 }]);
+  });
+
+  it("counts a clean close or an early end as a failure while the verse is running", () => {
+    for (const cut of ["close", "end"] as const) {
+      const { socket } = fake();
+      const fails: { stage: string }[] = [];
+      openStream({ token: "t", socket: () => socket, onWords: () => {}, onFail: (f) => fails.push(f) });
+      socket.say({ type: "Begin", id: "x", configuration: { model: MODEL } });
+      if (cut === "close") socket.onclose?.({ code: 1000, reason: "" });
+      else socket.say({ type: "Termination", session_duration_seconds: 60 });
+      expect(fails, cut).toHaveLength(1);
+    }
+  });
+
+  it("does not cry failure over a rough close after we asked for the end", async () => {
+    const { socket } = fake();
+    socket.send = () => socket.onclose?.({ code: 1006, reason: "" });
+    const fails: unknown[] = [];
+    const stream = openStream({ token: "t", socket: () => socket, onWords: () => {}, onFail: (f) => fails.push(f) });
+    socket.say({ type: "Begin", id: "x", configuration: { model: MODEL } });
+    await stream.finish();
+    expect(fails).toEqual([]);
+  });
+
+  it("reports another model and still reports a later drop", () => {
+    const { socket } = fake();
+    const fails: { stage: string }[] = [];
+    openStream({ token: "t", socket: () => socket, onWords: () => {}, onFail: (f) => fails.push(f) });
+    socket.say({ type: "Begin", id: "x", configuration: { model: "something-else" } });
+    socket.onclose?.({ code: 1006, reason: "" });
+    expect(fails.map((f) => f.stage)).toEqual(["model", "socket"]);
+  });
+
   it("puts heard words on the beat clock and drops the count-in", () => {
     const placed: Placed[] = placeHeard(
       [{ text: "yo", start: 100 }, { text: "paste", start: 2800 }, { text: "late", start: 30_000 }],

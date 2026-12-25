@@ -26,8 +26,10 @@ export interface StreamOptions {
   token: string;
   keyterms?: string[];
   onWords: (words: Heard[]) => void;
-  /** A failure worth telling the rapper about. Never carries any words. */
-  onFail: (info: { stage: "socket" | "server" | "model"; code: number }) => void;
+  /** Never carries any words. After "model" it is still listening, after the rest it is not. */
+  onFail: (info: { stage: "connect" | "socket" | "server" | "model"; code: number }) => void;
+  /** How long the service gets to say Begin before we call it. */
+  connectMs?: number;
   socket?: (url: string) => SocketLike;
 }
 
@@ -61,14 +63,18 @@ export function openStream(opts: StreamOptions) {
   let begun = false;
   let done = false;
   let failed = false;
+  /** We asked for the end, so whatever closes now is not a failure. */
+  let ending = false;
   let finished: () => void = () => {};
   const closed = new Promise<void>((resolve) => (finished = resolve));
 
-  const fail = (stage: "socket" | "server" | "model", code: number) => {
-    if (failed || done) return;
+  const fail = (stage: "connect" | "socket" | "server", code: number) => {
+    if (failed || done || ending) return;
     failed = true;
+    clearTimeout(patience);
     opts.onFail({ stage, code });
   };
+  const patience = setTimeout(() => fail("connect", 0), opts.connectMs ?? 6000);
 
   ws.onmessage = (e) => {
     let m: Message;
@@ -78,8 +84,10 @@ export function openStream(opts: StreamOptions) {
       return;
     }
     if (m.type === "Begin") {
-      // Unknown query parameters are ignored, so check what was applied.
-      if (m.configuration?.model && m.configuration.model !== MODEL) fail("model", 0);
+      clearTimeout(patience);
+      // Unknown query parameters are ignored, so check what was applied. Another
+      // model still hears words, so this is reported and the turn goes on.
+      if (m.configuration?.model && m.configuration.model !== MODEL) opts.onFail({ stage: "model", code: 0 });
       begun = true;
       for (const chunk of queued.splice(0)) ws.send(chunk);
     } else if (m.type === "Turn" && typeof m.turn_order === "number") {
@@ -93,6 +101,8 @@ export function openStream(opts: StreamOptions) {
       );
       opts.onWords([...turns.keys()].sort((a, b) => a - b).flatMap((k) => turns.get(k)!));
     } else if (m.type === "Termination") {
+      // Their session cap can end it mid verse, politely and without an error.
+      fail("server", 1000);
       done = true;
       finished();
     } else if (m.type === "Error") {
@@ -101,20 +111,22 @@ export function openStream(opts: StreamOptions) {
   };
   ws.onerror = () => fail("socket", 0);
   ws.onclose = (e) => {
-    if (e.code !== 1000) fail("socket", e.code);
+    fail("socket", e.code);
     done = true;
     finished();
   };
 
   return {
     send(chunk: ArrayBuffer) {
-      if (done) return;
+      if (done || failed) return;
       if (begun && ws.readyState === 1) ws.send(chunk);
       else if (queued.length < 100) queued.push(chunk);
     },
     /** Flush the last words, then end the session so it stops being billed. */
     async finish(waitMs = 2500) {
-      if (!done && ws.readyState === 1) {
+      ending = true;
+      clearTimeout(patience);
+      if (!done && !failed && ws.readyState === 1) {
         ws.send(JSON.stringify({ type: "ForceEndpoint" }));
         ws.send(JSON.stringify({ type: "Terminate" }));
         await Promise.race([closed, new Promise((r) => setTimeout(r, waitMs))]);
@@ -123,7 +135,8 @@ export function openStream(opts: StreamOptions) {
       ws.close();
     },
     abort() {
-      done = true;
+      ending = done = true;
+      clearTimeout(patience);
       if (ws.readyState === 1) ws.send(JSON.stringify({ type: "Terminate" }));
       ws.close();
     },

@@ -85,8 +85,18 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
   const holder = room?.players.find((p) => p.id === room.micPlayerId) ?? null;
   const iHold = Boolean(me && holder?.id === me.id);
   const free = !holder || (!holder.online && !iHold);
-  const canRap = Boolean(me && !live && !busy && (iHold || free));
+  // My own turn is over here, but the server has not heard it yet (no connection).
+  const cutOff = Boolean(busy && !live && latest?.mine && driver.draft);
+  const canRap = Boolean(me && !live && (!busy || cutOff) && (iHold || free));
   const chosenBeat = beatId ?? room?.beatId ?? "subway";
+
+  // Words from a turn that could not finish go back in the box. Never over typed ones.
+  useEffect(() => {
+    if (!driver.draft) return;
+    const { text: kept } = driver.draft;
+    setText((typed) => (typed.trim() ? typed : kept));
+    setTyping(true);
+  }, [driver.draft]);
 
   // A new turn always takes the wall.
   useEffect(() => setViewing(null), [latest?.id]);
@@ -215,9 +225,13 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
     setViewing(null);
     if (mode === "mic") void driver.start(chosenBeat, { mode, keep: keepVoice });
     else if (typedWords) {
-      setTyping(false);
-      void driver.start(chosenBeat, { mode, bars: bars.map((b) => b.map((w) => w.slice(0, LIMITS.maxWordLength))) });
-      setText("");
+      const plan = { mode, bars: bars.map((b) => b.map((w) => w.slice(0, LIMITS.maxWordLength))) };
+      // The lines leave the box only once their turn is really running.
+      void driver.start(chosenBeat, plan).then((started) => {
+        if (!started) return;
+        setTyping(false);
+        setText("");
+      });
     }
   };
 
@@ -258,6 +272,8 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
         </ul>
 
         <section className="controls" aria-live="polite">
+          {/* First, or it sits below the fold when the typing box is open. */}
+          {error && <p className="problem" role="alert">{error}</p>}
           {!room.me && (
             <form onSubmit={(e) => { e.preventDefault(); void getOn(); }}>
               <label htmlFor="tag">Your name on the wall</label>
@@ -269,7 +285,7 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
           {live && (
             <div className="live">
               <p className="status">
-                {countdown !== null ? "Count in..." : live.mode === "mic" ? "Rap. We are listening." : live.mode === "tap" ? "Tap each word on the beat." : "Pasting your bars."}
+                {live.ending ? "Pasting it up..." : countdown !== null ? "Count in..." : live.mode === "mic" ? "Rap. We are listening." : live.mode === "tap" ? "Tap each word on the beat." : "Pasting your bars."}
               </p>
               {live.mode === "mic" && (
                 <div className="meter" aria-hidden="true"><i style={{ width: `${Math.round(driver.level() * 100)}%` }} /></div>
@@ -279,11 +295,11 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
                   {nextTap ?? "Done"}
                 </button>
               )}
-              <button className="strip strip-ghost strip-sm" onClick={driver.stop}>End my turn</button>
+              {!live.ending && <button className="strip strip-ghost strip-sm" onClick={driver.stop}>End my turn</button>}
             </div>
           )}
 
-          {!live && busy && <p className="status">{latest?.by} is rapping. Words land as they are said.</p>}
+          {!live && busy && !cutOff && <p className="status">{latest?.by} is rapping. Words land as they are said.</p>}
 
           {!live && latest?.state === "inked" && (
             <div className="after">
@@ -338,8 +354,10 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
                   <textarea id="bars" rows={4} value={text} maxLength={600} onChange={(e) => setText(e.target.value)} placeholder={"Line one\nLine two\nLine three\nLine four"} />
                   <button className="strip strip-hot strip-sm" disabled={!typedWords}>Drop it on the beat</button>
                   <button type="button" className="strip strip-white strip-sm" disabled={!typedWords} onClick={() => rap("tap")}>Tap it in</button>
-                  {!driver.micBlocked && !micOff && (
-                    <button type="button" className="strip strip-ghost strip-sm" onClick={() => setTyping(false)}>Use the mic</button>
+                  {!micOff && (
+                    <button type="button" className="strip strip-ghost strip-sm" onClick={() => { driver.allowMic(); setTyping(false); }}>
+                      {driver.micBlocked ? "Try the mic again" : "Use the mic"}
+                    </button>
                   )}
                 </form>
               )}
@@ -349,8 +367,6 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
           {!live && !busy && me && !canRap && (
             <p className="status">{holder?.name} has the mic. Stay put, you will see it land.</p>
           )}
-
-          {error && <p className="problem" role="alert">{error}</p>}
         </section>
       </aside>
 
