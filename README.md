@@ -1,8 +1,8 @@
 # Bars on the Wall
 
-Rap four bars on a beat. Each word gets pasted onto a street poster, rhymes flood
-with the same ink, and you pass the mic by link so the next person answers on the
-same wall.
+Two rappers, one beat, four bars each. Your words get pasted onto a street poster and
+rhymes share an ink. The crowd votes by phone and the loser gets pasted over. No rival?
+Rap a wall alone and pass the mic by link.
 
 **Live:** https://scintillating-ox-628.convex.site
 
@@ -36,8 +36,9 @@ opens for 30 seconds.
 **What the server decides** (`convex/battleRules.ts`, `convex/battles.ts`): whose verse it
 is, that both use one beat, when the vote opens and closes, and the result. Each browser
 gets one vote and can move it until the window closes. The two rappers' own browsers are
-refused. A tie, including no votes at all, leaves both posters up. A verse that came out
-empty, or lost its mic or connection, can be done once more. A rapper who does not start
+refused. A tie, including no votes at all, leaves both posters up. An empty verse, or
+one that lost its mic, can be done once more. A lost connection gets another go only if no
+words arrived, or if it comes back before the turn closes. A rapper who does not start
 within five minutes ends the battle with no result.
 
 The crowd's query takes no secret, so every phone shares one cached answer. The

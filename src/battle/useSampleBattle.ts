@@ -70,6 +70,7 @@ export function useSampleBattle() {
 
   const votes = countVotes(t);
   const paste = t >= SHOW.pasteAt ? pasteOver("b", NAMES, votes, playing ? SHOW.pasteAt : undefined) : null;
+  if (paste) paste.over.sample = true;
 
   const sheet = (side: Side): PosterModel => {
     const from = side === "a" ? 0 : SHOW.secondVerse;

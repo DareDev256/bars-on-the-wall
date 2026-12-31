@@ -12,8 +12,9 @@
   watches and votes, and cannot open a corner.
 - The server owns whose verse it is, the vote window and the result. One vote per
   browser, changeable until time is up. Rappers cannot vote. A tie is called a tie.
-- If a rapper's mic or connection gives out, or a verse comes out empty, they get one
-  more go. A rapper who never starts is timed out after five minutes.
+- If a rapper's mic gives out, or a verse comes out empty, they get one more go. A lost
+  connection gets one only if no words arrived or it returns before the turn closes. A
+  rapper who never starts is timed out after five minutes.
 - Wall links, battle links and rival keys are all removed from Sentry reports.
 - Ordinary walls work as before.
 

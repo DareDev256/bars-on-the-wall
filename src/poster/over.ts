@@ -9,6 +9,8 @@ export interface PasteOver {
   ink: string;
   /** Votes for the winner, then for the loser. */
   score: [number, number];
+  /** Made-up votes for the sample battle. The sheet says so. */
+  sample?: boolean;
   /** Clock time, ms, at which the roll touches the wall. Missing means already up. */
   at?: number;
 }
@@ -81,8 +83,8 @@ function print(ctx: CanvasRenderingContext2D, over: PasteOver) {
   ctx.fillText(score, x + EDGE, y + 976);
   const after = x + EDGE + ctx.measureText(score).width + 30;
   ctx.font = `700 27px ${TYPED}`;
-  ctx.fillText("THE CROWD", after, y + 918);
-  ctx.fillText("VOTED.", after, y + 950);
+  ctx.fillText(over.sample ? "SAMPLE" : "THE CROWD", after, y + 918);
+  ctx.fillText(over.sample ? "VOTES." : "VOTED.", after, y + 950);
   ctx.restore();
 }
 
