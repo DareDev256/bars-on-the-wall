@@ -66,7 +66,7 @@ browser caused them. Browser tests act out each failure with a stand-in transcri
 `e2e/trouble.spec.ts`). Convex features: mutations, actions.
 
 ### 2026-12-31 - 933dcff
-Built Battle Night on the `battle-night` branch, not deployed yet. Two rappers take one
+Built Battle Night on the `battle-night` branch, deployed to production on 2026-12-31, where the sample battle and a full two-rapper, one-voter battle pass in test browsers. Two rappers take one
 verse each on one beat, the crowd follows on a link of its own and votes for 30 seconds,
 and the winner's sheet is pasted over the loser's poster. The server owns the verse order,
 the vote window and the result; votes are one per browser and rappers are refused. The
