@@ -22,8 +22,8 @@ async function openTyping(page: Page) {
 test("watch the sample without signing in or using a mic", async ({ page }) => {
   watch(page);
   await page.goto("/");
-  await expect(page.getByTestId("poster-text")).toContainText("Cold paste on the brick");
   await page.getByRole("button", { name: "Watch a turn" }).click();
+  await expect(page.getByTestId("poster-text")).toContainText("Cold paste on the brick");
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Watch a turn" })).toBeVisible({ timeout: 25_000 });
   await expect(page.getByTestId("poster-text")).toContainText("rhymes across");

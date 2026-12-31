@@ -3,10 +3,13 @@ import { useEffect, useState } from "react";
 import { api } from "../convex/_generated/api";
 import { errorText, secret, tag } from "./id";
 import { startMonitoring } from "./monitoring";
+import { Battle } from "./pages/Battle";
+import { CallBattle } from "./pages/CallBattle";
 import { Home } from "./pages/Home";
 import { Room } from "./pages/Room";
 import { Wall } from "./Wall";
 
+const battleFrom = (path: string) => /^\/b\/([a-z0-9]{8,24})\/?$/.exec(path)?.[1] ?? null;
 const roomFrom = (path: string) => /^\/r\/([a-z0-9]{8,24})\/?$/.exec(path)?.[1] ?? null;
 
 export function App() {
@@ -16,6 +19,8 @@ export function App() {
   const create = useMutation(api.rooms.create);
   const config = useQuery(api.config.get);
   const code = roomFrom(path);
+  const battle = battleFrom(path);
+  const calling = /^\/battle\/?$/.test(path);
 
   useEffect(() => void startMonitoring(config?.sentryDsn), [config?.sentryDsn]);
   useEffect(() => {
@@ -46,11 +51,15 @@ export function App() {
   return (
     <>
       <Wall />
-      <div className="page" key={code ?? "home"}>
+      <div className="page" key={code ?? battle ?? (calling ? "calling" : "home")}>
         {code ? (
           <Room code={code} goHome={() => go("/")} />
+        ) : battle ? (
+          <Battle code={battle} go={go} />
+        ) : calling ? (
+          <CallBattle go={go} />
         ) : (
-          <Home onStart={() => void takeTheWall()} starting={starting} error={error} />
+          <Home onBattle={() => go("/battle")} onStart={() => void takeTheWall()} starting={starting} error={error} />
         )}
       </div>
     </>

@@ -194,3 +194,123 @@ audio { width: 100%; }
   .reactions { grid-template-columns: repeat(3, 1fr); }
   .react { font-size: 20px; justify-content: center; gap: 6px; }
 }
+
+/* ---------- a battle: two posters, red corner and blue corner ---------- */
+.ring { display: grid; gap: 14px; max-width: 1640px; margin: 0 auto; padding: 12px 20px; min-height: 100dvh; align-content: start; }
+.ring-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ring-head .mini-mast { margin: 0; font-size: 34px; }
+.ring-head .actions { margin: 0; }
+.crew-line { margin: 0; font-weight: 700; }
+.duel { display: grid; grid-template-columns: auto auto; justify-content: center; align-items: start; gap: 12px 26px; }
+.duel:has(.duel-middle) { grid-template-columns: auto minmax(236px, 290px) auto; }
+.duel-middle { grid-area: 1 / 2; display: grid; gap: 14px; justify-items: start; align-content: start; }
+.duel-middle > * { animation: paste-in 0.3s both; }
+.duel:has(.duel-middle) .corner-a { grid-area: 1 / 1; }
+.duel:has(.duel-middle) .corner-b { grid-area: 1 / 3; }
+.ring .sheet { --fit: calc((100dvh - 206px) * 0.7229); width: min(var(--fit), calc((100vw - 70px) / 2)); }
+.ring .duel:has(.duel-middle) .sheet { width: min(var(--fit), calc((100vw - 390px) / 2)); }
+.corner-form { display: grid; gap: 12px; justify-items: start; }
+.duel-middle .pass img { width: 132px; height: 132px; }
+
+.crowd-bar { display: grid; gap: 6px; width: 100%; max-width: 1240px; margin: 0 auto; }
+.crowd-line { margin: 0; text-align: center; font-family: var(--display); font-weight: 900; font-size: 27px; line-height: 1.05; text-transform: uppercase; }
+.crowd-line small { font-family: var(--typed); font-size: 14px; font-weight: 700; text-transform: none; color: #c4c4c4; }
+.tug { display: flex; height: 62px; }
+.tug-side {
+  appearance: none; border: 0; min-width: 104px; flex-basis: 0; display: flex; align-items: center; gap: 12px; padding: 4px 18px 0;
+  font-family: var(--display); font-weight: 900; font-size: 24px; line-height: 1; text-transform: uppercase; color: #050505;
+  white-space: nowrap; overflow: hidden; transition: flex-grow 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.tug-side b { font-size: 48px; }
+.tug-side span { overflow: hidden; text-overflow: ellipsis; }
+.tug-a { background: var(--red); clip-path: polygon(0 5%, 20% 0, 55% 4%, 100% 0, 99% 30%, 100% 62%, 99.2% 100%, 60% 96%, 24% 100%, 0.6% 95%); }
+.tug-b { background: var(--cobalt); flex-direction: row-reverse; clip-path: polygon(0 0, 40% 4%, 78% 0, 100% 5%, 99.4% 95%, 70% 100%, 38% 96%, 0.8% 100%, 0 64%, 1% 32%); }
+button.tug-side { cursor: pointer; }
+button.tug-side[aria-pressed="true"] { background: var(--yellow); }
+button.tug-side:focus-visible, .ballot button:focus-visible { outline: 4px solid var(--yellow); outline-offset: -6px; }
+
+/* ---------- the landing with a battle on it ---------- */
+.home .stage-pair .duel { grid-template-columns: auto auto; gap: 10px; }
+.home .stage-pair .sheet { width: min(calc((100dvh - 60px) * 0.7229), 28vw); margin: 0; }
+.home .stage-pair .corner-a { rotate: -1.2deg; }
+.home .stage-pair .corner-b { rotate: 1deg; }
+.actions-solo { align-items: center; gap: 10px; }
+.actions-solo p { flex-basis: 100%; margin: 0; color: #c4c4c4; font-size: 15px; }
+
+.calling { display: grid; grid-template-columns: minmax(300px, 420px) auto; justify-content: center; align-items: center; gap: 60px; min-height: 100dvh; padding: 20px; }
+.calling form { display: grid; gap: 14px; justify-items: start; }
+.calling .status { font-size: 58px; }
+.calling .sheet { width: min(calc((100dvh - 40px) * 0.7229), 46vw); }
+
+/* ---------- a phone in the crowd ---------- */
+.crowd { display: grid; gap: 14px; grid-template-rows: auto; align-content: start; max-width: 640px; margin: 0 auto; min-height: 100dvh; padding: 12px 14px 20px; }
+.crowd-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.crowd-head .mini-mast { font-size: 30px; }
+.crowd .sheet { width: 100%; }
+.big { background: #fff; color: #050505; min-height: 47dvh; padding: 0 16px 18px; display: flex; flex-direction: column; clip-path: polygon(0 1%, 24% 0, 52% 0.8%, 80% 0, 100% 1%, 99.2% 34%, 100% 71%, 99% 99%, 71% 100%, 38% 99%, 12% 100%, 0.6% 99%, 1% 60%, 0 28%); }
+.big h2 { margin: 0 -16px 14px; padding: 16px 16px 9px; font-family: var(--display); font-weight: 900; font-size: 40px; line-height: 0.95; text-transform: uppercase; overflow-wrap: anywhere; }
+.big-a h2 { background: var(--red); }
+.big-b h2 { background: var(--cobalt); }
+.big-before { margin: 0 0 8px; min-height: 1.4em; font-weight: 700; color: #4a4a4a; }
+.big-line { margin: 0; font-family: var(--display); font-weight: 900; font-size: clamp(50px, 16vw, 96px); line-height: 0.98; text-transform: uppercase; overflow-wrap: anywhere; }
+.big-line span { display: inline-block; padding: 0.03em 0.07em 0; margin-right: 0.12em; animation: slap 0.24s both; }
+.big-count { margin: auto; font-family: var(--display); font-weight: 900; font-size: 260px; line-height: 0.8; color: var(--hot); }
+.big-note { justify-content: center; }
+.big-note .status { font-size: 46px; line-height: 0.98; overflow-wrap: anywhere; }
+.ballot { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ballot button {
+  appearance: none; border: 0; cursor: pointer; min-height: 150px; padding: 12px; color: #050505;
+  font-family: var(--display); font-weight: 900; font-size: 34px; line-height: 0.95; text-transform: uppercase; overflow-wrap: anywhere;
+  touch-action: manipulation; transition: transform 0.12s;
+}
+.ballot button small { display: block; margin-bottom: 8px; font-family: var(--typed); font-weight: 700; font-size: 15px; text-transform: none; }
+.ballot-a { background: var(--red); rotate: -1deg; }
+.ballot-b { background: var(--cobalt); rotate: 1deg; }
+.ballot button:active { transform: scale(0.95); }
+.ballot button:disabled { background: #242424; color: #d0d0d0; cursor: default; }
+.ballot button[aria-pressed="true"] { background: var(--yellow); }
+
+@media (max-width: 980px) {
+  .ring { padding: 10px 10px 0; }
+  .duel, .duel:has(.duel-middle) { grid-template-columns: minmax(0, 1fr); }
+  .duel .duel-middle, .duel:has(.duel-middle) .corner-a, .duel:has(.duel-middle) .corner-b { grid-area: auto; }
+  .ring .sheet, .ring .duel:has(.duel-middle) .sheet { width: calc(100vw - 20px); max-width: 640px; margin: 0; }
+  .corner { justify-self: center; }
+  /* The sample shows one poster at a time, so nobody scrolls to follow it. */
+  .duel[data-focus="a"] .corner-b, .duel[data-focus="b"] .corner-a { display: none; }
+  .crowd-bar { position: sticky; bottom: 0; background: #000; padding: 8px 0 10px; }
+  .crowd-line { font-size: 22px; }
+  .tug { height: 52px; }
+  .tug-side { padding: 3px 10px 0; font-size: 18px; gap: 8px; min-width: 84px; }
+  .tug-side b { font-size: 38px; }
+  .calling { grid-template-columns: 1fr; gap: 20px; align-items: start; }
+  .calling .sheet { width: calc(100vw - 40px); margin: 0; }
+}
+@media (max-width: 860px) {
+  .home .stage-pair .duel { grid-template-columns: 1fr 1fr; gap: 6px; }
+  .home .stage-pair .sheet { width: calc((100vw - 26px) / 2); }
+}
+
+.ring-head .mini-mast, .crowd-head .mini-mast { white-space: nowrap; }
+.crowd-line, .crowd .status { text-wrap: balance; }
+.duel-middle .live, .duel-middle .my-turn { width: 100%; }
+.ring[data-state="waiting"] .duel-middle .pass img { width: 100px; height: 100px; }
+.ring[data-state="waiting"] .duel-middle .pass { gap: 6px; }
+.home .masthead { margin-bottom: 18px; }
+.home .actions { margin-bottom: 16px; }
+@media (min-width: 861px) {
+  .home .masthead { font-size: clamp(76px, 8.4vw, 150px); }
+  .home .actions .strip { font-size: 29px; padding: 14px 20px 12px; }
+  .home .actions .strip-sm { font-size: 22px; padding: 10px 15px 8px; }
+}
+@media (max-width: 980px) {
+  .duel[data-lead="b"] .corner-b { order: 1; }
+  .duel[data-lead="b"] .corner-a { order: 2; }
+  .ring-head { gap: 8px; }
+  .ring-head .mini-mast { font-size: 24px; padding: 7px 9px 5px; }
+  .ring { grid-template-columns: minmax(0, 1fr); }
+  .ring-head { flex-wrap: wrap; }
+  .ring-head .actions { flex-wrap: nowrap; gap: 5px; }
+  .ring-head .actions .strip { font-size: 17px; padding: 9px 10px 7px; white-space: nowrap; }
+  .crew-line { font-size: 14px; }
+}

@@ -24,7 +24,7 @@ function hearsOneLine(then: (ws: WebSocketRoute) => void) {
 
 async function wall(page: Page, transcriber: (ws: WebSocketRoute) => void = () => {}) {
   const net = { up: true, refuseStart: false, holdPass: false, wires: new Set<WebSocketRoute>() };
-  await page.routeWebSocket(/convex\.cloud/, (ws) => {
+  await page.routeWebSocket(/\/api\/[^/]+\/sync/, (ws) => {
     if (!net.up) return void ws.close();
     net.wires.add(ws);
     const server = ws.connectToServer();
