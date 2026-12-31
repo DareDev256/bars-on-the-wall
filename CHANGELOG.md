@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0, 2026-12-31
+
+- Battle Night: two rappers, one beat, one verse each. The turn passes by itself, the
+  crowd votes for 30 seconds, and the winner's sheet is pasted over the loser's poster.
+- The landing page plays a sample battle in about 20 seconds, with no sign-in or mic.
+  Its verses were written for this app and its votes are marked as sample votes.
+- Crowd view by QR link: the line being said in huge type, two vote buttons, the result,
+  and the poster to save.
+- Two links per battle. The rival's link opens the blue corner once. The crowd's link
+  watches and votes, and cannot open a corner.
+- The server owns whose verse it is, the vote window and the result. One vote per
+  browser, changeable until time is up. Rappers cannot vote. A tie is called a tie.
+- If a rapper's mic or connection gives out, or a verse comes out empty, they get one
+  more go. A rapper who never starts is timed out after five minutes.
+- Wall links, battle links and rival keys are all removed from Sentry reports.
+- Ordinary walls work as before.
+
 ## 0.2.1, 2026-12-25
 
 - If the transcriber, the network or the mic goes in the middle of a verse, the turn

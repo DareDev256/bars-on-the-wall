@@ -2,7 +2,7 @@
 
 - **Project:** Bars on the Wall
 - **Event:** Build Break
-- **What it does:** Put four bars on a beat, watch each word get pasted onto a shared street poster with rhymes sharing an ink, and pass the mic by link.
+- **What it does:** Put four bars on a beat, watch each word get pasted onto a shared street poster with rhymes sharing an ink, and pass the mic by link. Or battle: two rappers, one beat, a crowd vote, and the loser gets pasted over.
 - **Live app:** https://scintillating-ox-628.convex.site
 - **Repo:** https://github.com/DareDev256/bars-on-the-wall
 - **Frontend:** Convex static hosting
@@ -13,11 +13,11 @@
 - **Auth:** none
 - **AI models:** assemblyai-stt-3-7-realtime
 - **Started:** 2026-12-24T22:41:21Z
-- **Last updated:** 2026-12-25T07:37:03Z
+- **Last updated:** 2026-12-31T14:21:34Z
 
 ## Partner evidence
 
-- **Convex:** schema, rooms, turn state, live words, presence, rate limits, file storage, crons and site hosting (`convex/schema.ts`, `convex/rooms.ts`, `convex/turns.ts`, `convex/limits.ts`, `convex/recordings.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `convex/http.ts`)
+- **Convex:** schema, rooms, turn state, live words, presence, rate limits, file storage, crons battles with a timed crowd vote, and site hosting (`convex/schema.ts`, `convex/battles.ts`, `convex/battleRules.ts`, `convex/rooms.ts`, `convex/turns.ts`, `convex/limits.ts`, `convex/recordings.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `convex/http.ts`)
 - **AssemblyAI:** streaming speech to text with one temporary token per turn; live on the public site, with typed and tapped turns when there is no mic (`convex/tokens.ts`, `src/mic/assemblyai.ts`)
 - **Sentry:** mic, socket and token failures, reporting from the live site (`src/monitoring.ts`, `convex/sentry.ts`)
 
@@ -64,3 +64,16 @@ without a reload. Sentry reports carry the failure code and say when our own tes
 browser caused them. Browser tests act out each failure with a stand-in transcriber
 (`src/turn/useDriver.ts`, `src/turn/trouble.ts`, `src/mic/assemblyai.ts`,
 `e2e/trouble.spec.ts`). Convex features: mutations, actions.
+
+### 2026-12-31 - 933dcff
+Built Battle Night on the `battle-night` branch, not deployed yet. Two rappers take one
+verse each on one beat, the crowd follows on a link of its own and votes for 30 seconds,
+and the winner's sheet is pasted over the loser's poster. The server owns the verse order,
+the vote window and the result; votes are one per browser and rappers are refused. The
+landing plays an original sample battle in about 20 seconds. Tested with scripted browsers
+on a local Convex backend: two rappers and a crowd phone through typed and tapped verses,
+votes and the paste-over, and a mic verse with a stand-in transcriber. Every guard has a
+test that fails without it. Not tested with real people, real phones or the live
+transcriber (`convex/battles.ts`, `convex/battleRules.ts`, `src/pages/Battle.tsx`,
+`src/poster/over.ts`, `e2e/battle.spec.ts`). Convex features: schema, indexes, queries,
+mutations, scheduled functions, realtime queries, components.

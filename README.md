@@ -16,6 +16,34 @@ The mic is live. No mic, or no wish to use one: type your bars or tap them in.
 2. Press **Take the wall**. Type four bars, or tap them in word by word.
 3. Open the wall's link in a second browser. Words show up there as they land.
 
+## Battle Night
+
+Two rappers, one beat, four bars each. The crowd votes by phone and the loser gets
+pasted over.
+
+![A sample battle, the moment after the paste-over](docs/screenshots/2026-12-31_battle-sample-end.png)
+
+1. Press **Watch a battle** for the sample: two verses, a vote and the paste-over in about
+   20 seconds.
+2. Press **Start a battle**, put your name on the poster and pick the beat. You are the red
+   corner and go first.
+3. Send your rival the first link. It opens the blue corner once.
+4. Show the crowd the second link or its QR code. It watches and votes, nothing else.
+
+Type, tap or rap your verse, the same as on a wall. When both verses are up, the vote
+opens for 30 seconds.
+
+**What the server decides** (`convex/battleRules.ts`, `convex/battles.ts`): whose verse it
+is, that both use one beat, when the vote opens and closes, and the result. Each browser
+gets one vote and can move it until the window closes. The two rappers' own browsers are
+refused. A tie, including no votes at all, leaves both posters up. A verse that came out
+empty, or lost its mic or connection, can be done once more. A rapper who does not start
+within five minutes ends the battle with no result.
+
+The crowd's query takes no secret, so every phone shares one cached answer. The
+paste-over is drawn by the same canvas renderer as the posters (`src/poster/over.ts`),
+so the PNG you save has it too. With reduced motion it is simply there.
+
 ## How it works
 
 - **Convex** holds the rooms, the turn state machine (lobby, count-in, rapping,
@@ -73,7 +101,7 @@ the file is trimmed.
 ```bash
 npm run typecheck && npm run lint && npm test
 npm run test:guards
-npm run test:e2e        # needs the Convex dev deployment
+npm run test:e2e        # needs `npx convex dev` running
 npm run deploy          # backend and site to Convex production
 ```
 
@@ -97,6 +125,11 @@ npm run deploy          # backend and site to Convex production
 - Word timing from the mic is lined up in the browser and has not been calibrated
   across devices.
 - The first load is about 470 KB compressed, mostly the pronunciation dictionary.
+- One vote per browser is not one vote per person. A private window or a second phone is
+  a new voter, and a rapper with a second device could vote from it. Good for a room of
+  friends, not for a prize.
+- A battle has been run with scripted browsers against a local Convex backend. It has not
+  been tried with a real crowd or on real phones.
 - Anonymous ids are cheap to make, so the daily caps are what bound spend: 150
   mic tokens and 400 new walls a day.
 - The word blocklist is short and catches only exact words.
