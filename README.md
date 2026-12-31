@@ -6,6 +6,9 @@ Rap a wall alone and pass the mic by link.
 
 **Live:** https://scintillating-ox-628.convex.site
 
+**Watch a battle, 55 seconds:** https://www.youtube.com/watch?v=mkhXLX-qztY (recorded on the
+live site with test browsers; the bars are typed, not rapped)
+
 The mic is live. No mic, or no wish to use one: type your bars or tap them in.
 
 ![A finished turn on the wall](docs/screenshots/2026-12-24_finished-wall.png)
