@@ -2,7 +2,7 @@
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
-const FILES = ["convex/guards.ts", "convex/turns.ts", "convex/rooms.ts", "convex/reactions.ts", "convex/tokens.ts", "convex/recordings.ts"];
+const FILES = ["convex/guards.ts", "convex/turns.ts", "convex/rooms.ts", "convex/reactions.ts", "convex/tokens.ts", "convex/recordings.ts", "convex/battleRules.ts", "convex/battles.ts"];
 let checked = 0;
 let survived = 0;
 
@@ -18,7 +18,7 @@ for (const file of FILES) {
     writeFileSync(file, mutated.join("\n"));
     let red = false;
     try {
-      execSync("npx vitest run tests/backend.test.ts", { stdio: "pipe" });
+      execSync("npx vitest run tests/backend.test.ts tests/battle.test.ts", { stdio: "pipe" });
     } catch {
       red = true;
     } finally {

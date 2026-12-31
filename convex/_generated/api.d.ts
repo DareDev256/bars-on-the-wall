@@ -8,6 +8,8 @@
  * @module
  */
 
+import type * as battleRules from "../battleRules.js";
+import type * as battles from "../battles.js";
 import type * as cleanup from "../cleanup.js";
 import type * as config from "../config.js";
 import type * as crons from "../crons.js";
@@ -29,6 +31,8 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  battleRules: typeof battleRules;
+  battles: typeof battles;
   cleanup: typeof cleanup;
   config: typeof config;
   crons: typeof crons;

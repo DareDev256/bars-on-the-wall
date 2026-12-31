@@ -6,6 +6,7 @@ import { ConvexError } from "convex/values";
 import type { Doc } from "./_generated/dataModel";
 import type { MutationCtx, QueryCtx } from "./_generated/server";
 import { LIMITS } from "../shared/limits";
+import { mask } from "../shared/mask";
 import { limiter, type RATE } from "./limits";
 
 export const fail = (code: string, message: string) => new ConvexError({ code, message });
@@ -53,7 +54,10 @@ export async function limit(ctx: MutationCtx, name: keyof typeof RATE, key?: str
   if (!res.ok) throw fail("rate-limited", `Slow down. Try again in ${Math.ceil(res.retryAfter / 1000)} seconds.`); // guard:rate
 }
 
-/** Names are short and plain. */
+/** Names are short and plain, with slurs starred out. */
+export const safeName = (name: string) => cleanName(name).split(" ").map(mask).join(" ");
+
+
 export function cleanName(name: string) {
   const tidy = name.replace(/[^\p{L}\p{N} ._'-]/gu, "").replace(/\s+/g, " ").trim();
   return tidy.slice(0, LIMITS.maxNameLength) || "No Name";

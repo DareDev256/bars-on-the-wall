@@ -13,4 +13,10 @@ export const LIMITS = {
   maxAudioBytes: 3_000_000,
   audioDays: 30,
   staleRoomDays: 45,
+  /** How long the crowd can vote, from the end of the second verse. */
+  voteMs: 30_000,
+  /** How long the rapper who is up has to start before the battle is off. */
+  startByMs: 5 * 60_000,
+  /** Goes at the mic per rapper: the verse, and one more if it was empty or broke. */
+  goes: 2,
 };

@@ -10,6 +10,8 @@ export const RATE = {
   tokenPerPlayer: { kind: "token bucket", rate: 12, period: HOUR, capacity: 4 },
   tokenPerDay: { kind: "fixed window", rate: 150, period: 24 * HOUR },
   reaction: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 8 },
+  vote: { kind: "token bucket", rate: 30, period: MINUTE, capacity: 8 },
+  votePerBattle: { kind: "fixed window", rate: 1200, period: MINUTE },
   upload: { kind: "token bucket", rate: 10, period: HOUR, capacity: 3 },
   uploadPerDay: { kind: "fixed window", rate: 200, period: 24 * HOUR },
 } as const;

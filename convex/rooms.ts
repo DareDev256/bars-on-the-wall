@@ -4,20 +4,17 @@ import { components } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { mutation, query, type MutationCtx } from "./_generated/server";
 import { beatId } from "./schema";
-import { cleanName, fail, findPlayer, hashSecret, limit, roomByCode } from "./guards";
+import { fail, findPlayer, hashSecret, limit, roomByCode, safeName } from "./guards";
 import { LIMITS } from "../shared/limits";
-import { mask } from "../shared/mask";
 
 export const presence = new Presence(components.presence);
 const HEARTBEAT_MS = 10_000;
 const ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
 
-function newCode() {
+export function newCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(12));
   return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
 }
-
-const safeName = (name: string) => cleanName(name).split(" ").map(mask).join(" ");
 
 export const create = mutation({
   args: { secret: v.string(), name: v.string(), beatId },
@@ -43,6 +40,7 @@ export const join = mutation({
   args: { code: v.string(), secret: v.string(), name: v.string() },
   handler: async (ctx, args) => {
     const room = await roomByCode(ctx, args.code);
+    if (room.battleId) throw fail("battle", "This wall is a battle. A corner needs the rival's link."); // guard:battle-door
     const existing = await findPlayer(ctx, room, args.secret);
     if (existing) return { playerId: existing._id, serverNow: Date.now() };
     const secretHash = await hashSecret(args.secret);
@@ -122,7 +120,8 @@ export const get = query({
       .query("rooms")
       .withIndex("by_code", (q) => q.eq("code", args.code))
       .unique();
-    if (!room) return null;
+    // A battle has its own page and its own query.
+    if (!room || room.battleId) return null;
     const me = await findPlayer(ctx, room, args.secret);
     const players = await ctx.db
       .query("players")

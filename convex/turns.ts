@@ -2,9 +2,10 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import { internalMutation, mutation, type MutationCtx } from "./_generated/server";
-import { beatId, turnMode } from "./schema";
+import { beatId as beatIdValue, turnMode } from "./schema";
 import { assertLive, fail, findPlayer, limit, ownTurn, roomByCode } from "./guards";
 import { onlinePlayers } from "./rooms";
+import { assertUp, battleOf, verseEnded, verseStarted } from "./battleRules";
 import { BARS, BEATS, barOf, countInMs, pickupMs, turnMs } from "../shared/beats";
 import { LIMITS } from "../shared/limits";
 import { mask } from "../shared/mask";
@@ -26,7 +27,7 @@ export const start = mutation({
     code: v.string(),
     secret: v.string(),
     mode: turnMode,
-    beatId,
+    beatId: beatIdValue,
     script: v.optional(v.array(v.array(v.string()))),
   },
   handler: async (ctx, args) => {
@@ -34,13 +35,18 @@ export const start = mutation({
     const me = await findPlayer(ctx, room, args.secret);
     if (!me) throw fail("not-joined", "Put your name on the wall first.");
     if (room.state === "countin" || room.state === "rapping") throw fail("busy", "Somebody is rapping. Hold on.");
+    const battle = await battleOf(ctx, room);
+    if (battle) assertUp(battle, me._id); // guard:verse-check
     if (room.micPlayerId && room.micPlayerId !== me._id) {
       const online = await onlinePlayers(ctx, room._id);
       if (online.has(room.micPlayerId)) throw fail("not-your-mic", "Somebody else has the mic."); // guard:mic-start
     }
     await limit(ctx, "turnPerPlayer", me.secretHash);
 
-    const beat = BEATS[args.beatId];
+    // Both rappers in a battle get the beat it was called on.
+    let beatId = args.beatId;
+    if (battle) beatId = room.beatId; // guard:one-beat
+    const beat = BEATS[beatId];
     const startsAt = Date.now() + LIMITS.leadMs + countInMs(beat);
     const endsAt = startsAt + turnMs(beat);
     const n = room.turnCount + 1;
@@ -49,7 +55,7 @@ export const start = mutation({
       playerId: me._id,
       by: me.name,
       n,
-      beatId: args.beatId,
+      beatId,
       mode: args.mode,
       state: "countin",
       startsAt,
@@ -59,12 +65,14 @@ export const start = mutation({
     });
     await ctx.db.patch("rooms", room._id, {
       state: "countin",
-      beatId: args.beatId,
+      beatId,
       turnCount: n,
       turnId,
-      micPlayerId: me._id,
+      // A battle's order comes from the battle, so its mic is never passed by hand.
+      micPlayerId: battle ? undefined : me._id,
       lastActiveAt: Date.now(),
     });
+    if (battle) await verseStarted(ctx, battle, me._id, turnId);
     await ctx.scheduler.runAt(startsAt, internal.turns.begin, { turnId });
     await ctx.scheduler.runAt(endsAt + LIMITS.graceMs, internal.turns.close, { turnId });
     return { turnId, startsAt, serverNow: Date.now() };
@@ -82,7 +90,7 @@ export const begin = internalMutation({
   },
 });
 
-async function ink(ctx: MutationCtx, turnId: Id<"turns">) {
+async function ink(ctx: MutationCtx, turnId: Id<"turns">, broke = false) {
   const turn = await ctx.db.get("turns", turnId);
   if (!turn || turn.state === "inked") return;
   const words = await ctx.db
@@ -92,7 +100,10 @@ async function ink(ctx: MutationCtx, turnId: Id<"turns">) {
   const stats = statsFor(BEATS[turn.beatId], words, turn.mode);
   await ctx.db.patch("turns", turnId, { state: "inked", stats });
   const room = await ctx.db.get("rooms", turn.roomId);
-  if (room?.turnId === turnId) await ctx.db.patch("rooms", room._id, { state: "inked" });
+  if (room?.turnId !== turnId) return;
+  await ctx.db.patch("rooms", room._id, { state: "inked" });
+  const battle = await battleOf(ctx, room);
+  if (battle) await verseEnded(ctx, battle, broke || !words.length);
 }
 
 export const close = internalMutation({
@@ -101,10 +112,15 @@ export const close = internalMutation({
 });
 
 export const finish = mutation({
-  args: { turnId: v.id("turns"), secret: v.string() },
+  args: {
+    turnId: v.id("turns"),
+    secret: v.string(),
+    /** The mic, network or transcriber gave out. In a battle that verse can be done once more. */
+    broke: v.optional(v.boolean()),
+  },
   handler: async (ctx, args) => {
     await ownTurn(ctx, args.turnId, args.secret);
-    await ink(ctx, args.turnId);
+    await ink(ctx, args.turnId, args.broke);
   },
 });
 

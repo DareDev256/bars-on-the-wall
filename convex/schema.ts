@@ -21,6 +21,8 @@ export const stats = v.object({
   onBeat: v.union(v.number(), v.null()),
 });
 
+export const side = v.union(v.literal("a"), v.literal("b"));
+
 export default defineSchema({
   rooms: defineTable({
     code: v.string(),
@@ -29,6 +31,8 @@ export default defineSchema({
     turnCount: v.number(),
     turnId: v.optional(v.id("turns")),
     micPlayerId: v.optional(v.id("players")),
+    /** Set on a battle's own wall. An ordinary wall has none. */
+    battleId: v.optional(v.id("battles")),
     lastActiveAt: v.number(),
   })
     .index("by_code", ["code"])
@@ -79,4 +83,34 @@ export default defineSchema({
     .index("by_expiresAt", ["expiresAt"])
     .index("by_storageId", ["storageId"])
     .index("by_room", ["roomId"]),
+  /** Two rappers, one verse each, then a timed crowd vote. Corner "a" called it and goes first. */
+  battles: defineTable({
+    roomId: v.id("rooms"),
+    state: v.union(
+      v.literal("waiting"),
+      v.literal("first"),
+      v.literal("second"),
+      v.literal("voting"),
+      v.literal("done"),
+      v.literal("off"),
+    ),
+    /** Whoever opens the rival's link takes corner "b". The crowd link does not carry this. */
+    rivalKey: v.string(),
+    aId: v.id("players"),
+    bId: v.optional(v.id("players")),
+    turnA: v.optional(v.id("turns")),
+    turnB: v.optional(v.id("turns")),
+    /** Goes at the mic each corner has used. */
+    goes: v.object({ a: v.number(), b: v.number() }),
+    /** The rapper who is up must start by now, or the battle is called off. */
+    startBy: v.optional(v.number()),
+    votes: v.object({ a: v.number(), b: v.number() }),
+    voteEndsAt: v.optional(v.number()),
+    result: v.optional(v.union(side, v.literal("tie"))),
+  }),
+  votes: defineTable({
+    battleId: v.id("battles"),
+    secretHash: v.string(),
+    side,
+  }).index("by_battle_and_secretHash", ["battleId", "secretHash"]),
 });
