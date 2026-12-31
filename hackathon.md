@@ -17,7 +17,7 @@
 
 ## Partner evidence
 
-- **Convex:** schema, rooms, turn state, live words, presence, rate limits, file storage, crons battles with a timed crowd vote, and site hosting (`convex/schema.ts`, `convex/battles.ts`, `convex/battleRules.ts`, `convex/rooms.ts`, `convex/turns.ts`, `convex/limits.ts`, `convex/recordings.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `convex/http.ts`)
+- **Convex:** schema, rooms, turn state, live words, presence, rate limits, file storage, crons, battles with a timed crowd vote, and site hosting (`convex/schema.ts`, `convex/battles.ts`, `convex/battleRules.ts`, `convex/rooms.ts`, `convex/turns.ts`, `convex/limits.ts`, `convex/recordings.ts`, `convex/crons.ts`, `convex/convex.config.ts`, `convex/http.ts`)
 - **AssemblyAI:** streaming speech to text with one temporary token per turn; live on the public site, with typed and tapped turns when there is no mic (`convex/tokens.ts`, `src/mic/assemblyai.ts`)
 - **Sentry:** mic, socket and token failures, reporting from the live site (`src/monitoring.ts`, `convex/sentry.ts`)
 
