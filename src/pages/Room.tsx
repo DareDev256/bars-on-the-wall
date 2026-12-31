@@ -1,15 +1,19 @@
 import { useMutation, useQuery } from "convex/react";
 import type { FunctionReturnType } from "convex/server";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../../convex/_generated/api";
-import { BEATS, BEAT_IDS, beatMs, type BeatId } from "../../shared/beats";
+import { BEATS, beatMs, type BeatId } from "../../shared/beats";
 import { LIMITS } from "../../shared/limits";
-import { explain, toBars, type TimedWord } from "../../shared/verse";
 import { playBeat, audio, type Transport } from "../audio/beat";
 import { errorText, saveTag, secret, tag } from "../id";
 import { PosterCanvas } from "../poster/PosterCanvas";
 import { exportPoster, type PosterModel } from "../poster/render";
+import { savePng } from "../poster/save";
+import { BeatPicker } from "../turn/BeatPicker";
+import { LivePanel, RapPanel, useBars } from "../turn/RapPanel";
 import { useDriver } from "../turn/useDriver";
+import { usePresenceBeat } from "../turn/usePresence";
+import { useSheet } from "../turn/useSheet";
 import { PassPanel } from "./PassPanel";
 
 type RoomData = NonNullable<FunctionReturnType<typeof api.rooms.get>>;
@@ -17,40 +21,6 @@ type Turn = RoomData["turns"][number];
 
 const STAMPS = { fire: "FIRE", sheesh: "SHEESH", again: "RUN IT BACK" } as const;
 type Kind = keyof typeof STAMPS;
-
-/** Keeps presence alive and measures how far this clock is from the server's. */
-function usePresenceBeat(code: string, joined: boolean) {
-  const beat = useMutation(api.rooms.beat);
-  const leave = useMutation(api.rooms.leave);
-  const offset = useRef(0);
-  useEffect(() => {
-    if (!joined) return;
-    const sessionId = crypto.randomUUID();
-    let token: string | null = null;
-    const ping = async () => {
-      const sent = Date.now();
-      try {
-        const res = await beat({ code, secret: secret(), sessionId });
-        offset.current = res.serverNow - (sent + Date.now()) / 2;
-        token = res.sessionToken;
-      } catch {
-        /* the next beat tries again */
-      }
-    };
-    void ping();
-    const id = setInterval(() => void ping(), 10_000);
-    const bye = () => {
-      if (token) void leave({ sessionToken: token });
-    };
-    window.addEventListener("pagehide", bye);
-    return () => {
-      clearInterval(id);
-      window.removeEventListener("pagehide", bye);
-      bye();
-    };
-  }, [code, joined, beat, leave]);
-  return offset;
-}
 
 export function Room({ code, goHome }: { code: string; goHome: () => void }) {
   const room = useQuery(api.rooms.get, { code, secret: secret() });
@@ -64,16 +34,10 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
 
   const [name, setName] = useState(tag);
   const [beatId, setBeatId] = useState<BeatId | null>(null);
-  const [typing, setTyping] = useState(false);
-  const [text, setText] = useState("");
-  const [keepVoice, setKeepVoice] = useState(false);
   const [sound, setSound] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [viewing, setViewing] = useState<number | null>(null);
   const [, setTick] = useState(0);
-  const landed = useRef(new Map<string, number>());
-  const inkedAt = useRef(new Map<string, number>());
-  const openWhenLoaded = useRef(new Set<string>());
   const seenReactions = useRef<Set<string> | null>(null);
   const [stamps, setStamps] = useState<{ id: string; kind: Kind; x: number; y: number; r: number }[]>([]);
 
@@ -89,14 +53,7 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
   const cutOff = Boolean(busy && !live && latest?.mine && driver.draft);
   const canRap = Boolean(me && !live && (!busy || cutOff) && (iHold || free));
   const chosenBeat = beatId ?? room?.beatId ?? "subway";
-
-  // Words from a turn that could not finish go back in the box. Never over typed ones.
-  useEffect(() => {
-    if (!driver.draft) return;
-    const { text: kept } = driver.draft;
-    setText((typed) => (typed.trim() ? typed : kept));
-    setTyping(true);
-  }, [driver.draft]);
+  const bars = useBars(driver, chosenBeat);
 
   // A new turn always takes the wall.
   useEffect(() => setViewing(null), [latest?.id]);
@@ -140,34 +97,7 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
   }, [room]);
 
   const source = live && viewing === null ? live : null;
-  // Typed lines are known before they land, so the sheet is set once, up front.
-  const script = source ? source.script : (turn?.script ?? null);
-  const said: TimedWord[] = useMemo(() => {
-    return source?.words ?? turn?.words ?? [];
-  }, [source, turn]);
-  const words: TimedWord[] = useMemo(() => {
-    if (!script) return said;
-    const byIndex = new Map(said.map((w) => [w.i, w]));
-    return script
-      .flatMap((line, bar) => line.map((text) => ({ text, bar })))
-      .map((w, i) => ({ i, t: byIndex.get(i)?.t ?? 0, ...w }));
-  }, [script, said]);
-  const down = new Set(said.map((w) => w.i));
-
-  const key = turn?.id ?? source?.turnId ?? "none";
-  const now = performance.now();
-  if (turn && turn.state !== "inked") openWhenLoaded.current.add(turn.id);
-  const animate = openWhenLoaded.current.has(key);
-  const landAt = animate
-    ? words.map((w) => {
-        // Not said yet: its place is held and nothing is printed there.
-        if (script && !down.has(w.i)) return Infinity;
-        const k = `${key}:${w.i}`;
-        if (!landed.current.has(k)) landed.current.set(k, now);
-        return landed.current.get(k)!;
-      })
-    : undefined;
-  if (turn?.state === "inked" && animate && !inkedAt.current.has(key)) inkedAt.current.set(key, now);
+  const sheet = useSheet(turn, source);
 
   const beat = BEATS[turn && (busy || !canRap) ? turn.beatId : chosenBeat];
   const serverNow = Date.now() + offset.current;
@@ -175,17 +105,12 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
   const countdown = (busy || live) && untilDrop > 0 ? Math.min(4, Math.ceil(untilDrop / beatMs(beat))) : null;
 
   const model: PosterModel = {
-    words,
-    key,
-    landAt,
-    reserve: Boolean(script),
+    ...sheet,
     by: turn?.by ?? (iHold ? "Your wall" : (holder?.name ?? "Open mic")),
     turn: turn?.n ?? 1,
     beatName: beat.name,
     bpm: beat.bpm,
     sample: false,
-    footer: turn?.state === "inked" && turn.stats ? explain(turn.stats, turn.mode) : null,
-    footerAt: inkedAt.current.get(key),
     countdown,
     idle: turn ? undefined : iHold ? "Four|bars.|Go." : "Waiting|on the|mic.",
   };
@@ -217,42 +142,13 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
       await join({ code, secret: secret(), name });
     });
 
-  const bars = toBars(text).filter((b) => b.length);
-  const typedWords = bars.reduce((n, b) => n + b.length, 0);
-
-  const rap = (mode: "mic" | "tap" | "auto") => {
-    audio();
-    setViewing(null);
-    if (mode === "mic") void driver.start(chosenBeat, { mode, keep: keepVoice });
-    else if (typedWords) {
-      const plan = { mode, bars: bars.map((b) => b.map((w) => w.slice(0, LIMITS.maxWordLength))) };
-      // The lines leave the box only once their turn is really running.
-      void driver.start(chosenBeat, plan).then((started) => {
-        if (!started) return;
-        setTyping(false);
-        setText("");
-      });
-    }
-  };
-
   const save = () =>
     act(async () => {
       const blob = await exportPoster(model);
-      const file = new File([blob], `bars-on-the-wall-turn-${model.turn}.png`, { type: "image/png" });
-      if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file] }).catch(() => {});
-        return;
-      }
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = file.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+      await savePng(blob, `bars-on-the-wall-turn-${model.turn}.png`);
     });
 
   const micOff = config?.micReady === false;
-  const showTyped = typing || driver.micBlocked || micOff;
-  const nextTap = live?.mode === "tap" ? live.toTap[live.tapped] : undefined;
   const error = problem ?? driver.problem;
 
   return (
@@ -282,22 +178,7 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
             </form>
           )}
 
-          {live && (
-            <div className="live">
-              <p className="status">
-                {live.ending ? "Pasting it up..." : countdown !== null ? "Count in..." : live.mode === "mic" ? "Rap. We are listening." : live.mode === "tap" ? "Tap each word on the beat." : "Pasting your bars."}
-              </p>
-              {live.mode === "mic" && (
-                <div className="meter" aria-hidden="true"><i style={{ width: `${Math.round(driver.level() * 100)}%` }} /></div>
-              )}
-              {live.mode === "tap" && (
-                <button className="tap" onPointerDown={driver.tap} onKeyDown={(e) => { if ((e.key === " " || e.key === "Enter") && !e.repeat) { e.preventDefault(); driver.tap(); } }} autoFocus>
-                  {nextTap ?? "Done"}
-                </button>
-              )}
-              {!live.ending && <button className="strip strip-ghost strip-sm" onClick={driver.stop}>End my turn</button>}
-            </div>
-          )}
+          {live && <LivePanel driver={driver} live={live} counting={countdown !== null} />}
 
           {!live && busy && !cutOff && <p className="status">{latest?.by} is rapping. Words land as they are said.</p>}
 
@@ -323,45 +204,9 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
           )}
 
           {canRap && (
-            <div className="my-turn">
-              <p className="status">{latest ? "Your turn. Answer that." : "You have the mic."}</p>
-              <div className="beats" role="radiogroup" aria-label="Pick a beat">
-                {BEAT_IDS.map((id) => (
-                  <button key={id} role="radio" aria-checked={id === chosenBeat} className="beat-pick" onClick={() => setBeatId(id)}>
-                    <b>{BEATS[id].name}</b>
-                    <small>{BEATS[id].bpm} BPM, {BEATS[id].feel}</small>
-                  </button>
-                ))}
-              </div>
-              {!showTyped && (
-                <>
-                  <button className="mic" onClick={() => rap("mic")}><span>Rap it</span></button>
-                  <p className="note">
-                    Your voice goes to AssemblyAI to be turned into words. On our free plan they may keep it and use it to
-                    improve their models. Typing sends no audio.
-                  </p>
-                  <label className="check">
-                    <input type="checkbox" checked={keepVoice} onChange={(e) => setKeepVoice(e.target.checked)} />
-                    Record my take so I can choose to save it
-                  </label>
-                  <button className="strip strip-ghost strip-sm" onClick={() => setTyping(true)}>No mic? Type it</button>
-                </>
-              )}
-              {showTyped && (
-                <form onSubmit={(e) => { e.preventDefault(); rap("auto"); }}>
-                  {micOff && <p className="note">Live transcription is not switched on for this wall yet, so type your bars.</p>}
-                  <label htmlFor="bars">Four bars, one per line</label>
-                  <textarea id="bars" rows={4} value={text} maxLength={600} onChange={(e) => setText(e.target.value)} placeholder={"Line one\nLine two\nLine three\nLine four"} />
-                  <button className="strip strip-hot strip-sm" disabled={!typedWords}>Drop it on the beat</button>
-                  <button type="button" className="strip strip-white strip-sm" disabled={!typedWords} onClick={() => rap("tap")}>Tap it in</button>
-                  {!micOff && (
-                    <button type="button" className="strip strip-ghost strip-sm" onClick={() => { driver.allowMic(); setTyping(false); }}>
-                      {driver.micBlocked ? "Try the mic again" : "Use the mic"}
-                    </button>
-                  )}
-                </form>
-              )}
-            </div>
+            <RapPanel driver={driver} bars={bars} micOff={micOff} takes status={latest ? "Your turn. Answer that." : "You have the mic."} onRap={() => setViewing(null)}>
+              <BeatPicker chosen={chosenBeat} onPick={setBeatId} />
+            </RapPanel>
           )}
 
           {!live && !busy && me && !canRap && (
@@ -392,7 +237,7 @@ export function Room({ code, goHome }: { code: string; goHome: () => void }) {
             ))}
           </div>
         )}
-        <PassPanel code={code} />
+        <PassPanel url={`${location.origin}/r/${code}`} title="Bring someone in" what="this wall" note="Anyone with the link can see this wall and rap on it." />
         {!sound && !live && (
           <button className="strip strip-ghost strip-sm" onClick={() => { audio(); setSound(true); }}>Hear the beat</button>
         )}

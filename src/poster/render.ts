@@ -1,6 +1,8 @@
 import { analyse, type Analysis } from "../../shared/rhyme";
 import { mask } from "../../shared/mask";
 import type { TimedWord } from "../../shared/verse";
+import { drawOver, type PasteOver } from "./over";
+import { torn } from "./torn";
 import { BLACK, DISPLAY, HOT, INKS, PAPER, TYPED, inkFor, rng } from "./ink";
 import { CAP, layout, type Box } from "./layout";
 
@@ -28,29 +30,17 @@ export interface PosterModel {
   footerAt?: number;
   countdown?: number | null;
   idle?: string;
+  /** The shadow ink behind the name: a battle gives each corner its own. */
+  tint?: string;
+  /** What the top line says after the name of the app. "TURN 3" if missing. */
+  label?: string;
+  /** The winner's sheet, pasted over this one. */
+  over?: PasteOver;
 }
 
 const clamp = (n: number) => Math.max(0, Math.min(1, n));
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 const back = (t: number) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
-
-function torn(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, seed: number, bite = 5) {
-  const r = rng(seed);
-  ctx.beginPath();
-  const edge = (x0: number, y0: number, x1: number, y1: number, nx: number, ny: number) => {
-    const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 14);
-    for (let i = 0; i <= n; i++) {
-      const t = i / n;
-      const j = (r() - 0.5) * bite * (r() > 0.94 ? 3 : 1);
-      ctx.lineTo(x0 + (x1 - x0) * t + nx * j, y0 + (y1 - y0) * t + ny * j);
-    }
-  };
-  edge(x, y, x + w, y, 0, 1);
-  edge(x + w, y, x + w, y + h, 1, 0);
-  edge(x + w, y + h, x, y + h, 0, 1);
-  edge(x, y + h, x, y, 1, 0);
-  ctx.closePath();
-}
 
 /** Paper grain, paste creases and print dots: drawn once, laid over each frame. */
 let texture: HTMLCanvasElement | null = null;
@@ -164,14 +154,16 @@ export class Poster {
 
     // Under-printing: a halftone sun and one flat slab, as a second drum would lay them.
     ctx.globalCompositeOperation = "multiply";
-    halftone(ctx, W - 80, 150, 250, "rgba(255,75,62,0.5)");
+    ctx.globalAlpha = 0.5;
+    halftone(ctx, W - 80, 150, 250, model.tint ?? INKS[0]);
+    ctx.globalAlpha = 1;
 
     // The headline is whoever is on the mic, like the top of a show poster.
     ctx.globalCompositeOperation = "multiply";
     ctx.textBaseline = "alphabetic";
     ctx.font = `700 25px ${TYPED}`;
     ctx.fillStyle = BLACK;
-    ctx.fillText(`BARS ON THE WALL / TURN ${model.turn}`, M, 58);
+    ctx.fillText(`BARS ON THE WALL / ${model.label ?? `TURN ${model.turn}`}`, M, 58);
     ctx.textAlign = "right";
     ctx.fillText(`${model.beatName.toUpperCase()} ${model.bpm} BPM`, W - M, 58);
     ctx.textAlign = "left";
@@ -180,7 +172,7 @@ export class Poster {
     ctx.font = `900 100px ${DISPLAY}`;
     const head = Math.min(166, ((W - M * 2) / ctx.measureText(headline).width) * 100);
     ctx.font = `900 ${head}px ${DISPLAY}`;
-    ctx.fillStyle = HOT;
+    ctx.fillStyle = model.tint ?? HOT;
     ctx.fillText(headline, M + 6, 232 + 4);
     ctx.fillStyle = BLACK;
     ctx.fillText(headline, M, 232);
@@ -284,10 +276,10 @@ export class Poster {
     });
     this.shown.length = masked.length;
 
-    if (!laid.length && model.idle && model.countdown == null) {
+    if (!landed.length && model.idle && model.countdown == null) {
       ctx.fillStyle = BLACK;
       const lines = model.idle.toUpperCase().split("|");
-      let y = 500;
+      let y = 530;
       for (const line of lines) {
         const size = fitText(ctx, line, M, y, W - M * 2, 300);
         y += size * 0.95 + 20;
@@ -296,7 +288,7 @@ export class Poster {
 
     if (model.countdown != null) {
       moving = true;
-      ctx.fillStyle = HOT;
+      ctx.fillStyle = model.tint ?? HOT;
       ctx.textAlign = "center";
       ctx.font = `900 640px ${DISPLAY}`;
       ctx.fillText(String(model.countdown), W / 2, 930);
@@ -339,6 +331,12 @@ export class Poster {
     ctx.globalCompositeOperation = "multiply";
     ctx.drawImage(paperTexture(), 0, 0);
     ctx.restore();
+    if (model.over) {
+      ctx.save();
+      ctx.translate(PAD, PAD);
+      if (drawOver(ctx, model.over, now, reduced, paperTexture())) moving = true;
+      ctx.restore();
+    }
     return moving;
   }
 }
@@ -346,21 +344,26 @@ export class Poster {
 export const CANVAS_W = W + PAD * 2;
 export const CANVAS_H = H + PAD * 2;
 
-/** The finished wall as a print-ready PNG, on the black wall. */
-export function exportPoster(model: PosterModel): Promise<Blob> {
-  const sheet = document.createElement("canvas");
-  sheet.width = CANVAS_W * 2;
-  sheet.height = CANVAS_H * 2;
-  const g = sheet.getContext("2d")!;
-  g.scale(2, 2);
-  new Poster().draw(g, { ...model, landAt: undefined, footerAt: undefined, countdown: null }, 1e12, true);
+/** Finished posters as one print-ready PNG, side by side on the black wall. */
+export function exportPoster(...models: PosterModel[]): Promise<Blob> {
+  // Two sheets at full size would pass the canvas limit on some phones.
+  const scale = models.length > 1 ? 1.5 : 2;
   const out = document.createElement("canvas");
-  out.width = sheet.width;
-  out.height = sheet.height;
+  out.width = CANVAS_W * scale * models.length;
+  out.height = CANVAS_H * scale;
   const o = out.getContext("2d")!;
   o.fillStyle = BLACK;
   o.fillRect(0, 0, out.width, out.height);
-  o.drawImage(sheet, 0, 0);
+  models.forEach((model, i) => {
+    const sheet = document.createElement("canvas");
+    sheet.width = CANVAS_W * scale;
+    sheet.height = CANVAS_H * scale;
+    const g = sheet.getContext("2d")!;
+    g.scale(scale, scale);
+    const still = { ...model, landAt: undefined, footerAt: undefined, countdown: null, over: model.over && { ...model.over, at: undefined } };
+    new Poster().draw(g, still, 1e12, true);
+    o.drawImage(sheet, i * sheet.width, 0);
+  });
   return new Promise((resolve, reject) =>
     out.toBlob((b) => (b ? resolve(b) : reject(new Error("export failed"))), "image/png"),
   );

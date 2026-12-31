@@ -178,7 +178,7 @@ export function useDriver(code: string) {
             if (blob && plan.mode === "mic" && plan.keep) setTake({ turnId, blob });
             flush();
             // Without a connection both wait in line until it is back. The page does not.
-            const ended = finishTurn({ turnId, secret: s }).then(() => true, () => false);
+            const ended = finishTurn({ turnId, secret: s, broke: why !== null }).then(() => true, () => false);
             const saved = await within(inFlight, GIVE_UP_MS);
             if (saved) await within(ended, GIVE_UP_MS);
             setTimeout(() => transport.stop(), 400);

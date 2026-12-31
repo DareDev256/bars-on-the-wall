@@ -5,6 +5,9 @@ let sentry: typeof SentryType | null = null;
 let starting = false;
 const early: [string, Record<string, string | number>][] = [];
 
+/** A wall link is a key. So is what follows the # in a rival's link. */
+export const redactWall = (url: string) => url.replace(/\/([rb])\/[^/?#]+/, "/$1/[wall]").replace(/#.*$/, "");
+
 export async function startMonitoring(dsn: string | null | undefined) {
   if (!dsn || starting) return;
   starting = true;
@@ -20,7 +23,7 @@ export async function startMonitoring(dsn: string | null | undefined) {
       // An error message can quote whatever was on screen. Keep type and stack only.
       // event.message is set only by report() below, which sends fixed text.
       for (const e of event.exception?.values ?? []) e.value = event.message ?? "[removed]";
-      if (event.request?.url) event.request.url = event.request.url.replace(/\/r\/[^/?#]+/, "/r/[wall]");
+      if (event.request?.url) event.request.url = redactWall(event.request.url);
       if (event.request) delete event.request.headers;
       return event;
     },

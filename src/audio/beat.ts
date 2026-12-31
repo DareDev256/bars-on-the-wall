@@ -74,15 +74,27 @@ export interface Transport {
   stop: () => void;
 }
 
+/** Wet paper dragged down a wall, then the slap that sticks it. */
+export function pasteSound() {
+  const ctx = audio();
+  const out = ctx.createGain();
+  out.gain.value = 0.6;
+  out.connect(ctx.destination);
+  const t = ctx.currentTime + 0.02;
+  for (let i = 0; i < 9; i++) burst(ctx, out, t + i * 0.09, "bandpass", 900 + i * 130, 0.22, 0.14);
+  HITS.clap(ctx, out, t + 0.95);
+  HITS.kick(ctx, out, t + 0.95);
+}
+
 /**
- * Schedule a count-in bar and four bars on the audio clock. `fromMs` joins a
+ * Schedule a count-in bar and the verse on the audio clock (eight bars for two verses back to back). `fromMs` joins a
  * turn already running (negative means the count-in has not finished).
  */
-export function playBeat(beat: Beat, fromMs: number, sound = true): Transport {
+export function playBeat(beat: Beat, fromMs: number, bars = BARS): Transport {
   const ctx = audio();
   const master = ctx.createGain();
   const squash = ctx.createDynamicsCompressor();
-  master.gain.value = sound ? 0.7 : 0;
+  master.gain.value = 0.7;
   master.connect(squash);
   squash.connect(ctx.destination);
   const zero = ctx.currentTime + 0.08 - fromMs / 1000;
@@ -93,7 +105,7 @@ export function playBeat(beat: Beat, fromMs: number, sound = true): Transport {
     const ms = -barMs(beat) + i * beatMs(beat);
     if (future(ms)) tone(ctx, master, at(ms), "square", i === 0 ? 1320 : 990, i === 0 ? 1320 : 990, 0.18, 0.07);
   }
-  for (let bar = 0; bar < BARS; bar++) {
+  for (let bar = 0; bar < bars; bar++) {
     const base = bar * barMs(beat);
     for (const [voice, pattern] of Object.entries(beat.drums) as [Voice, string][]) {
       for (let s = 0; s < 16; s++) {
@@ -111,7 +123,7 @@ export function playBeat(beat: Beat, fromMs: number, sound = true): Transport {
     }
   }
   // Last kick lands the verse.
-  const end = BARS * barMs(beat);
+  const end = bars * barMs(beat);
   if (future(end)) HITS.kick(ctx, master, at(end));
 
   return {

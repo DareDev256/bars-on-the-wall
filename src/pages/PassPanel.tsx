@@ -1,7 +1,15 @@
 import { useEffect, useState } from "react";
 
-export function PassPanel({ code }: { code: string }) {
-  const url = `${location.origin}/r/${code}`;
+interface PassProps {
+  url: string;
+  title: string;
+  note: string;
+  /** What the QR code and link open, for screen readers. */
+  what: string;
+  testId?: string;
+}
+
+export function PassPanel({ url, title, note, what, testId = "link" }: PassProps) {
   const [qr, setQr] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
@@ -23,11 +31,11 @@ export function PassPanel({ code }: { code: string }) {
 
   return (
     <div className="pass">
-      <h2>Bring someone in</h2>
-      {qr && <img src={qr} width={160} height={160} alt="QR code for this wall" />}
-      <input readOnly value={url} aria-label="Link to this wall" data-testid="link" onFocus={(e) => e.target.select()} />
+      <h2>{title}</h2>
+      {qr && <img src={qr} width={160} height={160} alt={`QR code for ${what}`} />}
+      <input readOnly value={url} aria-label={`Link to ${what}`} data-testid={testId} onFocus={(e) => e.target.select()} />
       <button className="strip strip-white strip-sm" onClick={() => void copy()}>{copied ? "Copied" : "Copy the link"}</button>
-      <p>Anyone with the link can see this wall and rap on it.</p>
+      <p>{note}</p>
     </div>
   );
 }
